@@ -29,6 +29,7 @@ export const DocumentUploadScreen: React.FC = () => {
     setUploadedDocument, 
     isUploading, 
     setIsUploading, 
+    updateCustomization,
     navigateTo, 
     goBack 
   } = useAppStore();
@@ -43,6 +44,17 @@ export const DocumentUploadScreen: React.FC = () => {
     try {
       const doc = await processUploadedFile(file);
       setUploadedDocument(doc);
+      if (doc.extractedMetadata) {
+        updateCustomization((prev) => ({
+          cover: {
+            ...prev.cover,
+            projectTitle: prev.cover.projectTitle || doc.extractedMetadata?.title || prev.cover.projectTitle,
+            studentName: prev.cover.studentName || doc.extractedMetadata?.studentName || prev.cover.studentName,
+            collegeName: prev.cover.collegeName || doc.extractedMetadata?.collegeName || prev.cover.collegeName,
+            academicYear: doc.extractedMetadata?.academicYear || prev.cover.academicYear,
+          },
+        }));
+      }
     } catch (err: any) {
       alert(err.message || 'Failed to upload document');
     } finally {

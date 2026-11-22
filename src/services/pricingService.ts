@@ -18,11 +18,10 @@ export const calculatePrice = (
   // 1. Base Product Price
   let basePrice = product.startingPrice;
 
-  // 2. Paper GSM addition
+  // 2. Paper GSM addition (100 GSM Executive standard)
   let paperGsmExtra = 0;
-  if (customization.paperGSM === '80 GSM Bond') paperGsmExtra = 25;
-  else if (customization.paperGSM === '100 GSM Executive') paperGsmExtra = 55;
-  else if (customization.paperGSM === '120 GSM Royal') paperGsmExtra = 95;
+  if ((customization.paperGSM as any) === '80 GSM Bond') paperGsmExtra = 25;
+  else if (customization.paperGSM === '100 GSM Executive') paperGsmExtra = 0; // Standard included 100 GSM
 
   // Extra pages beyond base pages included
   const extraPages = Math.max(0, pages - product.basePagesIncluded);
@@ -34,14 +33,15 @@ export const calculatePrice = (
 
   // 4. Binding addition
   let bindingCost = 0;
-  if (customization.binding === 'Silver Foil Embossed Hardcover') bindingCost = 30;
-  else if (customization.binding === 'Premium Leatherette Rexine') bindingCost = 110;
+  if (customization.binding === 'Rexine Hardbound with Gold Embossing (Standard & Recommended)') bindingCost = 0; // Included standard
+  else if (customization.binding === 'Silver Foil Embossed Hardcover') bindingCost = 30;
+  else if (customization.binding === 'Premium Leatherette Rexine') bindingCost = 0;
   else if (customization.binding === 'Executive Matte Obsidian') bindingCost = 140;
 
   // 5. Add-ons
   let addOnsCost = 0;
-  if (customization.addOns.butterPaperInserts) addOnsCost += 30;
-  if (customization.addOns.goldCornerProtectors) addOnsCost += 40;
+  if (customization.addOns.butterPaperInserts) addOnsCost += 30; // Transparent Protective Sheet
+  // Gold corner protectors are included by default (0 extra)
   if (customization.addOns.ribbonBookmark) addOnsCost += 20;
   if (customization.addOns.cdPocketSleeve) addOnsCost += 25;
   if (customization.addOns.certificateLamination) addOnsCost += 35;

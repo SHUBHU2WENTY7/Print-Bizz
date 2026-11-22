@@ -128,13 +128,13 @@ interface AppStore {
 const defaultCustomization: CustomizationState = {
   productId: 'deluxe-black-book',
   paperSize: 'A4',
-  paperGSM: '80 GSM Bond',
+  paperGSM: '100 GSM Executive',
   printType: 'Black & White',
   printSides: 'Double-Sided (Recommended)',
   pageSelection: 'All Pages',
   customPageRange: '1-80',
   copies: 1,
-  binding: 'Golden Embossed Hardcover (Standard)',
+  binding: 'Rexine Hardbound with Gold Embossing (Standard & Recommended)',
   cover: { ...INITIAL_CUSTOMIZATION.cover },
   addOns: { ...INITIAL_CUSTOMIZATION.addOns },
 };

@@ -31,12 +31,11 @@ export const FilterModal: React.FC = () => {
   const [localMaxPrice, setLocalMaxPrice] = useState(filterState.maxPrice);
 
   const categories = ['All', 'Black Books'];
-  const gsmOptions = ['75 GSM Standard', '80 GSM Bond', '100 GSM Executive', '120 GSM Royal'];
+  const gsmOptions = ['100 GSM Executive'];
   const printTypeOptions = ['Black & White', 'Mixed (B&W + Colour)', 'Full Colour'];
   const sideOptions = ['Double-Sided (Recommended)', 'Single-Sided'];
   const bindingOptions = [
-    'Golden Embossed Hardcover (Standard)',
-    'Silver Foil Embossed Hardcover',
+    'Rexine Hardbound with Gold Embossing (Standard & Recommended)',
     'Premium Leatherette Rexine'
   ];
   const sortOptions: { id: typeof filterState.sortBy; label: string }[] = [
@@ -66,10 +65,10 @@ export const FilterModal: React.FC = () => {
   const handleReset = () => {
     resetFilters();
     setLocalCategory('All');
-    setLocalGSM('80 GSM Bond');
+    setLocalGSM('100 GSM Executive');
     setLocalPrintType('Black & White');
     setLocalSides('Double-Sided (Recommended)');
-    setLocalBinding('Golden Embossed Hardcover (Standard)');
+    setLocalBinding('Rexine Hardbound with Gold Embossing (Standard & Recommended)');
     setLocalSort('popular');
     setLocalMaxPrice(800);
   };

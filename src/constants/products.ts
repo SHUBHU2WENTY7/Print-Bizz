@@ -42,13 +42,13 @@ export const BLACK_BOOK_PRODUCTS: BlackBookProduct[] = [
 
 export const INITIAL_CUSTOMIZATION = {
   paperSize: 'A4' as const,
-  paperGSM: '80 GSM Bond' as const,
+  paperGSM: '100 GSM Executive' as const,
   printType: 'Black & White' as const,
   printSides: 'Double-Sided (Recommended)' as const,
   pageSelection: 'All Pages' as const,
   customPageRange: '1-80',
   copies: 1,
-  binding: 'Golden Embossed Hardcover (Standard)' as const,
+  binding: 'Rexine Hardbound with Gold Embossing (Standard & Recommended)' as const,
   cover: {
     studentName: '',
     collegeName: '',

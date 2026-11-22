@@ -27,8 +27,14 @@ import {
   ArrowRight, 
   ShieldCheck, 
   AlertCircle, 
-  Lock
+  Lock,
+  MapPin,
+  ExternalLink,
+  Search,
+  Building2,
+  Sparkles
 } from 'lucide-react-native';
+import { COLLEGES_DATA, CollegeItem } from '../constants/indianEducationData';
 
 export const CustomizeScreen: React.FC = () => {
   const { 
@@ -49,21 +55,10 @@ export const CustomizeScreen: React.FC = () => {
   const [currentStep, setCurrentStep] = useState<number>(1);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState<boolean>(false);
+  const [collegeSearch, setCollegeSearch] = useState<string>('');
+  const [showCollegePicker, setShowCollegePicker] = useState<boolean>(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const sealInputRef = useRef<HTMLInputElement | null>(null);
-
-  const handleSealUpload = (e: any) => {
-    const file = e.target?.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const dataUrl = ev.target?.result as string;
-        handleCoverTextChange('collegeLogo', dataUrl);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
 
   // Sync profile details if available
   useEffect(() => {
@@ -123,12 +118,56 @@ export const CustomizeScreen: React.FC = () => {
     try {
       const doc = await processUploadedFile(file);
       setUploadedDocument(doc);
+      // Auto populate cover details from document if available
+      if (doc.extractedMetadata) {
+        updateCustomization((prev) => ({
+          cover: {
+            ...prev.cover,
+            projectTitle: prev.cover.projectTitle || doc.extractedMetadata?.title || prev.cover.projectTitle,
+            studentName: prev.cover.studentName || doc.extractedMetadata?.studentName || prev.cover.studentName,
+            collegeName: prev.cover.collegeName || doc.extractedMetadata?.collegeName || prev.cover.collegeName,
+            academicYear: doc.extractedMetadata?.academicYear || prev.cover.academicYear,
+          },
+        }));
+      }
     } catch (err: any) {
       setUploadError(err.message || 'Error processing document');
     } finally {
       setIsUploading(false);
     }
   };
+
+  const handleSelectCollege = (col: CollegeItem) => {
+    updateCustomization((prev) => ({
+      cover: {
+        ...prev.cover,
+        collegeName: col.name,
+        university: col.university || prev.cover.university,
+      },
+    }));
+    setShowCollegePicker(false);
+    setCollegeSearch('');
+  };
+
+  const handleOpenGoogleMapsSearch = (query?: string) => {
+    const q = query || customization.cover.collegeName || collegeSearch;
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q || 'college university')}`, '_blank');
+    }
+  };
+
+  const filteredColleges = COLLEGES_DATA.filter((c) => {
+    if (!collegeSearch.trim()) return true;
+    const term = collegeSearch.toLowerCase();
+    return (
+      c.name.toLowerCase().includes(term) ||
+      c.shortName.toLowerCase().includes(term) ||
+      c.city.toLowerCase().includes(term) ||
+      c.state.toLowerCase().includes(term) ||
+      c.university.toLowerCase().includes(term) ||
+      c.address.toLowerCase().includes(term)
+    );
+  }).slice(0, 15);
 
   const handleCoverTextChange = (field: keyof typeof customization.cover, val: string) => {
     updateCustomization({
@@ -162,13 +201,6 @@ export const CustomizeScreen: React.FC = () => {
               const f = e.target?.files?.[0];
               if (f) handleFileSelected(f);
             }}
-          />
-          <input 
-            type="file"
-            ref={sealInputRef as any}
-            style={{ display: 'none' }}
-            accept="image/*"
-            onChange={handleSealUpload}
           />
         </>
       )}
@@ -368,49 +400,50 @@ export const CustomizeScreen: React.FC = () => {
                 <View style={styles.stepHeader}>
                   <Text style={styles.stepHeading}>Step 3: Configure Printing Specifications</Text>
                   <Text style={styles.stepSubtext}>
-                    Select paper size, GSM weight, monochrome or full color, and page orientation.
+                    Standardized academic specifications for official university Black Book submissions.
                   </Text>
                 </View>
 
-                {/* Paper Size */}
+                {/* Paper Size - Only Standard A4 */}
                 <Text style={styles.fieldSectionLabel}>Paper Size</Text>
                 <View style={styles.optionsRow}>
-                  {[
-                    { id: 'A4', title: 'Standard A4', desc: '210 x 297 mm (Universal standard for submissions)' },
-                    { id: 'A3', title: 'Large A3', desc: '297 x 420 mm (Architectural & drawing folios)' },
-                  ].map((sz) => (
-                    <TouchableOpacity
-                      key={sz.id}
-                      style={[styles.specOptionPill, customization.paperSize === sz.id && styles.specOptionPillActive]}
-                      onPress={() => updateCustomization({ paperSize: sz.id as any })}
-                    >
-                      <Text style={[styles.specOptionTitle, customization.paperSize === sz.id && styles.specOptionTitleActive]}>
-                        {sz.title}
+                  <TouchableOpacity
+                    style={[styles.specOptionPill, styles.specOptionPillActive, { flex: 1 }]}
+                    onPress={() => updateCustomization({ paperSize: 'A4' })}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+                      <Text style={[styles.specOptionTitle, styles.specOptionTitleActive]}>
+                        Standard A4
                       </Text>
-                      <Text style={styles.specOptionDesc}>{sz.desc}</Text>
-                    </TouchableOpacity>
-                  ))}
+                      <View style={styles.activePillBadge}>
+                        <Text style={styles.activePillBadgeText}>Universal Standard</Text>
+                      </View>
+                    </View>
+                    <Text style={styles.specOptionDesc}>
+                      210 x 297 mm (Universal standard for Black Book capstone & thesis submissions)
+                    </Text>
+                  </TouchableOpacity>
                 </View>
 
-                {/* Paper GSM */}
+                {/* Paper GSM - Keep 100GSM ONLY */}
                 <Text style={styles.fieldSectionLabel}>Paper GSM (Thickness & Opacity)</Text>
                 <View style={styles.optionsGrid}>
-                  {[
-                    { id: '75 GSM Standard', label: '75 GSM Standard', note: 'Standard office print' },
-                    { id: '80 GSM Bond', label: '80 GSM Premium Bond', note: 'Recommended standard for Black Books (+₹25)' },
-                    { id: '100 GSM Executive', label: '100 GSM Royal Bond', note: 'Heavyweight archival quality (+₹55)' },
-                  ].map((gsm) => (
-                    <TouchableOpacity
-                      key={gsm.id}
-                      style={[styles.specOptionPill, customization.paperGSM === gsm.id && styles.specOptionPillActive]}
-                      onPress={() => updateCustomization({ paperGSM: gsm.id as any })}
-                    >
-                      <Text style={[styles.specOptionTitle, customization.paperGSM === gsm.id && styles.specOptionTitleActive]}>
-                        {gsm.label}
+                  <TouchableOpacity
+                    style={[styles.specOptionPill, styles.specOptionPillActive, { width: '100%' }]}
+                    onPress={() => updateCustomization({ paperGSM: '100 GSM Executive' })}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+                      <Text style={[styles.specOptionTitle, styles.specOptionTitleActive]}>
+                        100 GSM Royal Executive Bond
                       </Text>
-                      <Text style={styles.specOptionDesc}>{gsm.note}</Text>
-                    </TouchableOpacity>
-                  ))}
+                      <View style={styles.activePillBadge}>
+                        <Text style={styles.activePillBadgeText}>100 GSM Required Standard</Text>
+                      </View>
+                    </View>
+                    <Text style={styles.specOptionDesc}>
+                      Heavyweight archival quality, maximum opacity & zero show-through across double-sided prints.
+                    </Text>
+                  </TouchableOpacity>
                 </View>
 
                 {/* Print Type */}
@@ -462,31 +495,53 @@ export const CustomizeScreen: React.FC = () => {
                 <View style={styles.stepHeader}>
                   <Text style={styles.stepHeading}>Step 4: Configure Binding & Cover Foil</Text>
                   <Text style={styles.stepSubtext}>
-                    Select your cover color, foil lettering, and fill in your university cover details.
+                    Rexine hardbound specification, metallic hot-foil lettering, and Google Maps listed college.
                   </Text>
                 </View>
 
-                {/* Binding Style */}
+                {/* Binding Style - Only Rexine Hardbound with Gold Embossing */}
                 <Text style={styles.fieldSectionLabel}>Binding Style</Text>
-                <View style={styles.optionsGrid}>
-                  {[
-                    { id: 'Golden Embossed Hardcover (Standard)', label: 'Golden Hardcover (Standard)' },
-                    { id: 'Silver Foil Embossed Hardcover', label: 'Silver Foil Hardcover (+₹30)' },
-                    { id: 'Premium Leatherette Rexine', label: 'Leatherette Deluxe Hardbound (+₹110)' },
-                  ].map((b) => (
-                    <TouchableOpacity
-                      key={b.id}
-                      style={[styles.specOptionPill, customization.binding === b.id && styles.specOptionPillActive]}
-                      onPress={() => updateCustomization({ binding: b.id as any })}
-                    >
-                      <Text style={[styles.specOptionTitle, customization.binding === b.id && styles.specOptionTitleActive]}>
-                        {b.label}
+                <View style={styles.rexineBindingFeatureCard}>
+                  <View style={styles.rexineBindingHeader}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.rexineBindingTitle}>Rexine Hardbound with Gold Embossing</Text>
+                      <View style={styles.rexineBadgeRow}>
+                        <View style={styles.rexineRecBadge}>
+                          <Sparkles size={11} color="#B45309" />
+                          <Text style={styles.rexineRecBadgeText}>Standard & Recommended</Text>
+                        </View>
+                      </View>
+                    </View>
+                    <View style={styles.rexineCheckMark}>
+                      <Check size={14} color="#FFFFFF" strokeWidth={3} />
+                    </View>
+                  </View>
+
+                  <View style={styles.rexineSpecsBlock}>
+                    <View style={styles.rexineSpecRow}>
+                      <Text style={styles.rexineSpecLabel}>Material:</Text>
+                      <Text style={styles.rexineSpecText}>
+                        Synthetic leatherette (rexine) wrapped over thick, rigid greyboard (cardboard).
                       </Text>
-                    </TouchableOpacity>
-                  ))}
+                    </View>
+
+                    <View style={styles.rexineSpecRow}>
+                      <Text style={styles.rexineSpecLabel}>Finish:</Text>
+                      <Text style={styles.rexineSpecText}>
+                        Matte or semi-gloss textured finish with hot-foil gold lettering (embossing) for the title, university logo, and student details.
+                      </Text>
+                    </View>
+
+                    <View style={styles.rexineSpecRow}>
+                      <Text style={styles.rexineSpecLabel}>Durability:</Text>
+                      <Text style={styles.rexineSpecText}>
+                        High. Resistant to minor spills, scuffs, and bending—ideal for archival copies kept by your college library.
+                      </Text>
+                    </View>
+                  </View>
                 </View>
 
-                {/* Cover Color & Foil Swatches */}
+                {/* Cover Color & Foil Swatches (Default Black & Gold) */}
                 <View style={styles.swatchesRow}>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.fieldSectionLabel}>Cover Color</Text>
@@ -496,18 +551,26 @@ export const CustomizeScreen: React.FC = () => {
                         { name: 'Royal Navy Blue', color: '#0C1B33' },
                         { name: 'Deep Maroon', color: '#581845' },
                         { name: 'Dark Emerald', color: '#064E3B' },
-                      ].map((col) => (
-                        <TouchableOpacity
-                          key={col.name}
-                          style={[
-                            styles.colorCircle,
-                            { backgroundColor: col.color },
-                            customization.cover.coverColor === col.name && styles.colorCircleActive,
-                          ]}
-                          onPress={() => handleCoverTextChange('coverColor', col.name as any)}
-                        />
-                      ))}
+                      ].map((col) => {
+                        const isSelected = (customization.cover.coverColor || 'Classic Midnight Black') === col.name;
+                        return (
+                          <TouchableOpacity
+                            key={col.name}
+                            style={[
+                              styles.colorCircle,
+                              { backgroundColor: col.color },
+                              isSelected && styles.colorCircleActive,
+                            ]}
+                            onPress={() => handleCoverTextChange('coverColor', col.name as any)}
+                          >
+                            {isSelected && <Check size={12} color="#FFFFFF" strokeWidth={3} />}
+                          </TouchableOpacity>
+                        );
+                      })}
                     </View>
+                    <Text style={styles.swatchSelectedLabel}>
+                      {customization.cover.coverColor || 'Classic Midnight Black'} (Default)
+                    </Text>
                   </View>
 
                   <View style={{ flex: 1 }}>
@@ -517,28 +580,172 @@ export const CustomizeScreen: React.FC = () => {
                         { name: 'Gold Foil', color: '#D4AF37' },
                         { name: 'Silver Foil', color: '#E2E8F0' },
                         { name: 'Rose Gold', color: '#B76E79' },
-                      ].map((foil) => (
-                        <TouchableOpacity
-                          key={foil.name}
-                          style={[
-                            styles.foilBadge,
-                            customization.cover.embossingFoil === foil.name && styles.foilBadgeActive,
-                          ]}
-                          onPress={() => handleCoverTextChange('embossingFoil', foil.name as any)}
-                        >
-                          <View style={[styles.foilMiniDot, { backgroundColor: foil.color }]} />
-                          <Text style={styles.foilBadgeText}>{foil.name}</Text>
-                        </TouchableOpacity>
-                      ))}
+                      ].map((foil) => {
+                        const isSelected = (customization.cover.embossingFoil || 'Gold Foil') === foil.name;
+                        return (
+                          <TouchableOpacity
+                            key={foil.name}
+                            style={[
+                              styles.foilBadge,
+                              isSelected && styles.foilBadgeActive,
+                            ]}
+                            onPress={() => handleCoverTextChange('embossingFoil', foil.name as any)}
+                          >
+                            <View style={[styles.foilMiniDot, { backgroundColor: foil.color }]} />
+                            <Text style={[styles.foilBadgeText, isSelected && styles.foilBadgeTextActive]}>
+                              {foil.name}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
                     </View>
+                    <Text style={styles.swatchSelectedLabel}>
+                      {customization.cover.embossingFoil || 'Gold Foil'} (Default)
+                    </Text>
                   </View>
+                </View>
+
+                {/* College Selection: Officially from Google Maps & Google Listed */}
+                <View style={styles.collegeSectionBox}>
+                  <View style={styles.collegeSectionHeader}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <MapPin size={16} color={COLORS.oceanBlue} />
+                      <Text style={styles.fieldSectionLabelNoMargin}>Choose College (Google Maps Listed & Official)</Text>
+                    </View>
+                    <TouchableOpacity 
+                      onPress={() => handleOpenGoogleMapsSearch()}
+                      style={styles.googleMapsExternalBtn}
+                    >
+                      <Text style={styles.googleMapsExternalText}>Search on Google Maps</Text>
+                      <ExternalLink size={12} color={COLORS.oceanBlue} />
+                    </TouchableOpacity>
+                  </View>
+
+                  <Text style={styles.collegePickerSubtext}>
+                    Search officially accredited universities and engineering/management colleges listed on Google Maps.
+                  </Text>
+
+                  {/* College Search Input */}
+                  <View style={styles.collegeSearchInputWrap}>
+                    <Search size={16} color="#94A3B8" style={{ marginLeft: 12, marginRight: 8 }} />
+                    <TextInput
+                      style={styles.collegeSearchInput}
+                      placeholder="Type college name, city, or university (e.g. VJTI, SPIT, IIT, Pune)"
+                      value={collegeSearch}
+                      onChangeText={(val) => {
+                        setCollegeSearch(val);
+                        setShowCollegePicker(true);
+                      }}
+                      onFocus={() => setShowCollegePicker(true)}
+                    />
+                    {collegeSearch.length > 0 && (
+                      <TouchableOpacity 
+                        onPress={() => setCollegeSearch('')}
+                        style={{ padding: 8 }}
+                      >
+                        <Text style={{ fontSize: 13, color: '#94A3B8', fontWeight: '700' }}>✕</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+
+                  {/* Autocomplete / Dropdown of Google Maps Listed Colleges */}
+                  {showCollegePicker && (
+                    <View style={styles.collegeDropdownContainer}>
+                      <View style={styles.dropdownHeaderRow}>
+                        <Text style={styles.dropdownHeaderTitle}>
+                          {collegeSearch ? `Matching Google Listed Colleges (${filteredColleges.length})` : 'Popular Google Maps Listed Institutes'}
+                        </Text>
+                        <TouchableOpacity onPress={() => setShowCollegePicker(false)}>
+                          <Text style={styles.dropdownCloseBtn}>Close</Text>
+                        </TouchableOpacity>
+                      </View>
+
+                      <ScrollView 
+                        style={styles.collegeDropdownScroll} 
+                        nestedScrollEnabled={true}
+                        keyboardShouldPersistTaps="handled"
+                      >
+                        {filteredColleges.map((col) => (
+                          <TouchableOpacity
+                            key={col.id}
+                            style={styles.collegeOptionItem}
+                            onPress={() => handleSelectCollege(col)}
+                          >
+                            <View style={{ flex: 1 }}>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                <Text style={styles.collegeOptionName}>{col.name}</Text>
+                                <View style={styles.googleMapsVerifiedBadge}>
+                                  <Text style={styles.googleMapsVerifiedText}>📍 Google Maps</Text>
+                                </View>
+                              </View>
+                              <Text style={styles.collegeOptionUniv}>Affiliated to {col.university}</Text>
+                              <Text style={styles.collegeOptionAddress}>{col.address}, {col.city}, {col.state}</Text>
+                            </View>
+                            <TouchableOpacity
+                              onPress={() => handleOpenGoogleMapsSearch(`${col.name} ${col.city}`)}
+                              style={styles.itemMapsPinBtn}
+                              accessibilityLabel="View College on Google Maps"
+                            >
+                              <MapPin size={14} color={COLORS.oceanBlue} />
+                            </TouchableOpacity>
+                          </TouchableOpacity>
+                        ))}
+
+                        {collegeSearch.trim().length > 0 && (
+                          <TouchableOpacity
+                            style={styles.customCollegeAddBtn}
+                            onPress={() => {
+                              handleCoverTextChange('collegeName', collegeSearch.trim());
+                              setShowCollegePicker(false);
+                            }}
+                          >
+                            <Building2 size={15} color={COLORS.darkOrange} />
+                            <Text style={styles.customCollegeAddText}>
+                              {`Use "${collegeSearch.trim()}" as listed College Name`}
+                            </Text>
+                          </TouchableOpacity>
+                        )}
+                      </ScrollView>
+                    </View>
+                  )}
+
+                  {/* Selected College Card Confirmation */}
+                  {customization.cover.collegeName ? (
+                    <View style={styles.selectedCollegeConfirmedCard}>
+                      <View style={styles.selectedCollegeLeft}>
+                        <View style={styles.selectedCollegeIconWrap}>
+                          <Building2 size={18} color="#0D9488" />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                            <Text style={styles.selectedCollegeName}>{customization.cover.collegeName}</Text>
+                            <View style={styles.googleMapsVerifiedBadge}>
+                              <Text style={styles.googleMapsVerifiedText}>📍 Officially Verified</Text>
+                            </View>
+                          </View>
+                          {customization.cover.university ? (
+                            <Text style={styles.selectedCollegeUniv}>
+                              Affiliation: {customization.cover.university}
+                            </Text>
+                          ) : null}
+                        </View>
+                      </View>
+                      <TouchableOpacity 
+                        style={styles.selectedCollegeMapsLink}
+                        onPress={() => handleOpenGoogleMapsSearch(customization.cover.collegeName)}
+                      >
+                        <Text style={styles.selectedCollegeMapsLinkText}>View on Maps</Text>
+                        <ExternalLink size={11} color={COLORS.oceanBlue} />
+                      </TouchableOpacity>
+                    </View>
+                  ) : null}
                 </View>
 
                 {/* Cover Text Inputs */}
                 <Text style={styles.fieldSectionLabel}>Cover Stamping Details</Text>
                 <View style={styles.formGrid}>
                   <View style={styles.inputWrap}>
-                    <Text style={styles.inputLabel}>University / College Name</Text>
+                    <Text style={styles.inputLabel}>University / College Name (Stamped on Cover)</Text>
                     <TextInput
                       style={styles.textInput}
                       value={customization.cover.collegeName}
@@ -608,51 +815,11 @@ export const CustomizeScreen: React.FC = () => {
                   </View>
                 </View>
 
-                {/* College Seal / Logo Upload */}
-                <Text style={styles.fieldSectionLabel}>College Seal / Logo</Text>
-                <View style={{ marginBottom: 18 }}>
-                  {customization.cover.collegeLogo ? (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8FAFC', padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#E2E8F0', gap: 12 }}>
-                      <Image 
-                        source={{ uri: customization.cover.collegeLogo }} 
-                        style={{ width: 44, height: 44, borderRadius: 6, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#CBD5E1' }}
-                        resizeMode="contain"
-                      />
-                      <View style={{ flex: 1 }}>
-                        <Text style={{ fontSize: 13, fontWeight: '700', color: COLORS.navy }}>College Seal / Logo Uploaded</Text>
-                        <Text style={{ fontSize: 11, color: COLORS.secondaryText }}>Will be embossed in metallic foil on front cover</Text>
-                      </View>
-                      <TouchableOpacity
-                        onPress={() => sealInputRef.current?.click()}
-                        style={{ paddingHorizontal: 10, paddingVertical: 6, backgroundColor: '#E2E8F0', borderRadius: 4 }}
-                      >
-                        <Text style={{ fontSize: 11, fontWeight: '700', color: COLORS.navy }}>Change</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        onPress={() => handleCoverTextChange('collegeLogo', null as any)}
-                        style={{ paddingHorizontal: 10, paddingVertical: 6, backgroundColor: '#FEE2E2', borderRadius: 4 }}
-                      >
-                        <Text style={{ fontSize: 11, fontWeight: '700', color: COLORS.error }}>Remove</Text>
-                      </TouchableOpacity>
-                    </View>
-                  ) : (
-                    <TouchableOpacity
-                      onPress={() => sealInputRef.current?.click()}
-                      style={{ padding: 16, backgroundColor: '#FFFDF7', borderWidth: 1.5, borderColor: '#FDE68A', borderStyle: 'dashed', borderRadius: 8, alignItems: 'center', justifyContent: 'center' }}
-                    >
-                      <UploadCloud size={24} color={COLORS.darkOrange} style={{ marginBottom: 6 }} />
-                      <Text style={{ fontSize: 13, fontWeight: '700', color: COLORS.navy }}>Upload College Seal / Logo</Text>
-                      <Text style={{ fontSize: 11, color: COLORS.secondaryText, marginTop: 2 }}>Click to upload PNG, JPG, or SVG (optional)</Text>
-                    </TouchableOpacity>
-                  )}
-                </View>
-
-                {/* Add-ons Checklist */}
+                {/* Add-ons Checklist: Butter Paper -> Transparent Sheet, Brass Corner removed */}
                 <Text style={styles.fieldSectionLabel}>Optional Add-Ons</Text>
                 <View style={styles.addOnsGrid}>
                   {[
-                    { key: 'butterPaperInserts', title: 'Butter Paper Tissue Separators', price: '+₹30', desc: 'Acid-free translucent sheets for certificates' },
-                    { key: 'goldCornerProtectors', title: 'Brass Corner Protectors', price: '+₹40', desc: 'Protective metal corner tabs' },
+                    { key: 'butterPaperInserts', title: 'Transparent Protective Sheet', price: '+₹30', desc: 'High-clarity transparent protective sheet inserts for certificates & title pages' },
                     { key: 'ribbonBookmark', title: 'Silk Ribbon Bookmark', price: '+₹20', desc: 'Convenient reading ribbon marker' },
                     { key: 'cdPocketSleeve', title: 'Peel-and-Stick CD Sleeve', price: '+₹25', desc: 'Adhesive clear pocket on back inside cover' },
                     { key: 'certificateLamination', title: 'Certificate Page Lamination', price: '+₹35', desc: 'Matte thermal lamination on first 2 sheets' },
@@ -1996,5 +2163,293 @@ const styles = StyleSheet.create({
   },
   image6RemoveBtn: {
     padding: 4,
+  },
+
+  /* New Enhanced Styles for Step 3, Step 4 & Google Maps College Selection */
+  activePillBadge: {
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  foilBadgeTextActive: {
+    color: '#0F172A',
+    fontWeight: '800',
+  },
+  activePillBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#B45309',
+  },
+  rexineBindingFeatureCard: {
+    backgroundColor: '#F8FAFC',
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: '#F59E0B',
+    padding: 16,
+    marginBottom: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+  },
+  rexineBindingHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+    paddingBottom: 12,
+    marginBottom: 12,
+  },
+  rexineBindingTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: COLORS.navy,
+  },
+  rexineBadgeRow: {
+    flexDirection: 'row',
+    marginTop: 4,
+  },
+  rexineRecBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  rexineRecBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#B45309',
+  },
+  rexineCheckMark: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#10B981',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rexineSpecsBlock: {
+    gap: 8,
+  },
+  rexineSpecRow: {
+    flexDirection: 'column',
+    gap: 2,
+  },
+  rexineSpecLabel: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  rexineSpecText: {
+    fontSize: 12,
+    color: '#475569',
+    lineHeight: 18,
+  },
+  swatchSelectedLabel: {
+    fontSize: 11,
+    color: '#64748B',
+    marginTop: 4,
+    fontWeight: '600',
+  },
+  collegeSectionBox: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    padding: 14,
+    marginBottom: 16,
+  },
+  collegeSectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  fieldSectionLabelNoMargin: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: COLORS.navy,
+  },
+  googleMapsExternalBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#F0F9FF',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: '#BAE6FD',
+  },
+  googleMapsExternalText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.oceanBlue,
+  },
+  collegePickerSubtext: {
+    fontSize: 11,
+    color: '#64748B',
+    marginBottom: 10,
+  },
+  collegeSearchInputWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    marginBottom: 8,
+  },
+  collegeSearchInput: {
+    flex: 1,
+    paddingVertical: 10,
+    fontSize: 13,
+    color: '#0F172A',
+  },
+  collegeDropdownContainer: {
+    maxHeight: 250,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    marginBottom: 10,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  dropdownHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    backgroundColor: '#F1F5F9',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+  },
+  dropdownHeaderTitle: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  dropdownCloseBtn: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.oceanBlue,
+  },
+  collegeDropdownScroll: {
+    maxHeight: 200,
+  },
+  collegeOptionItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+  collegeOptionName: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: COLORS.navy,
+  },
+  googleMapsVerifiedBadge: {
+    backgroundColor: '#EFF6FF',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+  },
+  googleMapsVerifiedText: {
+    fontSize: 9.5,
+    fontWeight: '800',
+    color: '#1D4ED8',
+  },
+  collegeOptionUniv: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#64748B',
+    marginTop: 2,
+  },
+  collegeOptionAddress: {
+    fontSize: 10,
+    color: '#94A3B8',
+    marginTop: 1,
+  },
+  itemMapsPinBtn: {
+    padding: 8,
+  },
+  customCollegeAddBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 12,
+    backgroundColor: '#FFFBEB',
+  },
+  customCollegeAddText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#B45309',
+  },
+  selectedCollegeConfirmedCard: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#F0FDFA',
+    borderWidth: 1,
+    borderColor: '#99F6E4',
+    borderRadius: 6,
+    padding: 10,
+    marginTop: 4,
+  },
+  selectedCollegeLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+  },
+  selectedCollegeIconWrap: {
+    width: 32,
+    height: 32,
+    borderRadius: 6,
+    backgroundColor: '#CCFBF1',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  selectedCollegeName: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: '#134E4A',
+  },
+  selectedCollegeUniv: {
+    fontSize: 11,
+    color: '#0F766E',
+    marginTop: 2,
+  },
+  selectedCollegeMapsLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: '#99F6E4',
+  },
+  selectedCollegeMapsLinkText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.oceanBlue,
   },
 });

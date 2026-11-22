@@ -1,6 +1,6 @@
-export type PaperSize = 'A4' | 'A3';
+export type PaperSize = 'A4';
 
-export type PaperGSM = '75 GSM Standard' | '80 GSM Bond' | '100 GSM Executive' | '120 GSM Royal';
+export type PaperGSM = '100 GSM Executive';
 
 export type PrintType = 'Black & White' | 'Mixed (B&W + Colour)' | 'Full Colour';
 
@@ -9,6 +9,7 @@ export type PrintSides = 'Double-Sided (Recommended)' | 'Single-Sided';
 export type PageSelectionType = 'All Pages' | 'Custom Page Range';
 
 export type BindingType = 
+  | 'Rexine Hardbound with Gold Embossing (Standard & Recommended)'
   | 'Golden Embossed Hardcover (Standard)'
   | 'Silver Foil Embossed Hardcover'
   | 'Premium Leatherette Rexine'
@@ -70,6 +71,12 @@ export interface UploadedDocument {
   dataUrl?: string; // Object URL or Base64 data for real preview
   renderedPages?: string[]; // Rendered image URLs / HTML pages of actual document
   extractedText?: string[]; // Actual page text extracted from PDF or Word
+  extractedMetadata?: {
+    title?: string;
+    studentName?: string;
+    collegeName?: string;
+    academicYear?: string;
+  };
 }
 
 export interface BlackBookProduct {
