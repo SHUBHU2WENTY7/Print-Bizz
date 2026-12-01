@@ -5,7 +5,8 @@ import {
   StyleSheet, 
   ScrollView, 
   Image, 
-  TouchableOpacity 
+  TouchableOpacity,
+  Platform 
 } from 'react-native';
 import { COLORS, SPACING, RADIUS } from '../constants/theme';
 import { useAppStore } from '../store/useAppStore';
@@ -395,13 +396,14 @@ export const ProductDetailsScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: 'transparent',
   },
   contentWrap: {
     maxWidth: 1240,
     width: '100%',
     alignSelf: 'center',
     padding: SPACING.base,
+    paddingBottom: 60,
   },
   breadcrumbRow: {
     flexDirection: 'row',
@@ -427,12 +429,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: SPACING.xl,
-    backgroundColor: COLORS.surface,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
     padding: SPACING.lg,
     borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     marginBottom: SPACING.xl,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.06,
+    shadowRadius: 24,
+    elevation: 4,
+    ...(Platform.OS === 'web' ? {
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+    } as any : {}),
   },
   galleryColumn: {
     flex: 1,
@@ -442,12 +453,12 @@ const styles = StyleSheet.create({
   mainImageWrapper: {
     width: '100%',
     height: 380,
-    backgroundColor: COLORS.surfaceSubtle,
-    borderRadius: RADIUS.md,
+    backgroundColor: '#EEEFE3',
+    borderRadius: RADIUS.lg,
     overflow: 'hidden',
     position: 'relative',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
   },
   mainImage: {
     width: '100%',
@@ -460,7 +471,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.darkOrange,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: RADIUS.xs,
+    borderRadius: RADIUS.full,
   },
   discountBadgeText: {
     color: COLORS.white,
@@ -475,10 +486,10 @@ const styles = StyleSheet.create({
   thumbnailWrap: {
     width: 68,
     height: 68,
-    borderRadius: RADIUS.xs,
+    borderRadius: RADIUS.md,
     overflow: 'hidden',
     borderWidth: 2,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.1)',
   },
   thumbnailWrapActive: {
     borderColor: COLORS.darkOrange,
@@ -501,7 +512,8 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '800',
     color: COLORS.darkOrange,
-    letterSpacing: 0.5,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
   },
   actionIconsRow: {
     flexDirection: 'row',
@@ -511,15 +523,15 @@ const styles = StyleSheet.create({
   iconCircle: {
     width: 34,
     height: 34,
-    borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.surfaceSubtle,
+    borderRadius: RADIUS.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.1)',
   },
   iconCircleActive: {
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#FFF5F0',
     borderColor: COLORS.darkOrange,
   },
   toastNotice: {
@@ -535,10 +547,11 @@ const styles = StyleSheet.create({
   },
   productTitle: {
     fontSize: 24,
-    fontWeight: '900',
+    fontWeight: '800',
     color: COLORS.navy,
     lineHeight: 30,
     marginBottom: 4,
+    letterSpacing: -0.4,
   },
   productTagline: {
     fontSize: 13,
@@ -555,25 +568,27 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: '#FEF3C7',
-    paddingHorizontal: 7,
+    backgroundColor: '#EEEFE3',
+    paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: RADIUS.xs,
+    borderRadius: RADIUS.full,
   },
   ratingNumber: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#92400E',
+    color: COLORS.navy,
   },
   reviewsCount: {
     fontSize: 12,
     color: COLORS.secondaryText,
   },
   priceContainer: {
-    backgroundColor: COLORS.surfaceSubtle,
+    backgroundColor: '#EEEFE3',
     padding: SPACING.md,
     borderRadius: RADIUS.md,
     marginBottom: SPACING.md,
+    borderWidth: 1,
+    borderColor: 'rgba(11, 31, 58, 0.06)',
   },
   priceRow: {
     flexDirection: 'row',
@@ -589,6 +604,7 @@ const styles = StyleSheet.create({
     fontSize: 26,
     fontWeight: '900',
     color: COLORS.navy,
+    letterSpacing: -0.5,
   },
   originalPrice: {
     fontSize: 15,
@@ -615,7 +631,7 @@ const styles = StyleSheet.create({
   quickSpecsBox: {
     borderTopWidth: 1,
     borderBottomWidth: 1,
-    borderColor: COLORS.borderLight,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     paddingVertical: SPACING.sm,
     marginBottom: SPACING.md,
   },
@@ -646,7 +662,7 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
     backgroundColor: '#F0FDF4',
     padding: SPACING.sm + 2,
-    borderRadius: RADIUS.sm,
+    borderRadius: RADIUS.md,
     borderWidth: 1,
     borderColor: '#DCFCE7',
     marginBottom: SPACING.lg,
@@ -670,12 +686,13 @@ const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: COLORS.navy,
     paddingVertical: 14,
-    borderRadius: RADIUS.sm,
+    borderRadius: RADIUS.md,
   },
   customizePrimaryBtnText: {
     color: COLORS.white,
     fontSize: 14,
     fontWeight: '800',
+    letterSpacing: 0.2,
   },
   secondaryBtnRow: {
     flexDirection: 'row',
@@ -685,7 +702,7 @@ const styles = StyleSheet.create({
     flex: 1.4,
     backgroundColor: COLORS.darkOrange,
     paddingVertical: 11,
-    borderRadius: RADIUS.sm,
+    borderRadius: RADIUS.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -700,11 +717,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: COLORS.surface,
+    backgroundColor: 'rgba(255, 255, 255, 0.65)',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.12)',
     paddingVertical: 11,
-    borderRadius: RADIUS.sm,
+    borderRadius: RADIUS.md,
   },
   previewBtnText: {
     color: COLORS.navy,
@@ -713,17 +730,26 @@ const styles = StyleSheet.create({
   },
   // Tabs Container
   tabsContainer: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
     borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     overflow: 'hidden',
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.06,
+    shadowRadius: 24,
+    elevation: 3,
+    ...(Platform.OS === 'web' ? {
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+    } as any : {}),
   },
   tabHeadersRow: {
     flexDirection: 'row',
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-    backgroundColor: COLORS.surfaceSubtle,
+    borderBottomColor: 'rgba(11, 31, 58, 0.08)',
+    backgroundColor: '#EEEFE3',
   },
   tabHeaderBtn: {
     paddingHorizontal: SPACING.lg,
@@ -733,7 +759,7 @@ const styles = StyleSheet.create({
   },
   tabHeaderBtnActive: {
     borderBottomColor: COLORS.darkOrange,
-    backgroundColor: COLORS.surface,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
   },
   tabHeaderBtnText: {
     fontSize: 13,
@@ -752,6 +778,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: COLORS.navy,
     marginBottom: SPACING.sm,
+    letterSpacing: -0.3,
   },
   tabParagraph: {
     fontSize: 13,
@@ -773,8 +800,8 @@ const styles = StyleSheet.create({
   },
   specsTable: {
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.sm,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
+    borderRadius: RADIUS.md,
     overflow: 'hidden',
     marginTop: SPACING.sm,
   },
@@ -782,7 +809,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     padding: SPACING.sm + 2,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderLight,
+    borderBottomColor: 'rgba(11, 31, 58, 0.06)',
   },
   specsTableKey: {
     width: 180,
@@ -809,19 +836,19 @@ const styles = StyleSheet.create({
   },
   scoreBox: {
     alignItems: 'center',
-    backgroundColor: '#FEF3C7',
+    backgroundColor: '#EEEFE3',
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.xs,
-    borderRadius: RADIUS.sm,
+    borderRadius: RADIUS.md,
   },
   scoreNumber: {
     fontSize: 22,
     fontWeight: '900',
-    color: '#92400E',
+    color: COLORS.navy,
   },
   scoreOutOf: {
     fontSize: 10,
-    color: '#B45309',
+    color: COLORS.secondaryText,
     fontWeight: '600',
   },
   reviewsList: {
@@ -829,10 +856,10 @@ const styles = StyleSheet.create({
   },
   reviewCard: {
     padding: SPACING.md,
-    borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.surfaceSubtle,
+    borderRadius: RADIUS.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
   },
   reviewCardTop: {
     flexDirection: 'row',
@@ -868,10 +895,10 @@ const styles = StyleSheet.create({
   },
   faqCard: {
     padding: SPACING.md,
-    borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.surfaceSubtle,
+    borderRadius: RADIUS.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
   },
   faqQuestion: {
     fontSize: 13,

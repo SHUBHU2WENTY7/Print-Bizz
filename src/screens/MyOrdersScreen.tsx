@@ -4,7 +4,8 @@ import {
   Text, 
   StyleSheet, 
   ScrollView, 
-  TouchableOpacity 
+  TouchableOpacity,
+  Platform 
 } from 'react-native';
 import { COLORS, SPACING, RADIUS } from '../constants/theme';
 import { useAppStore } from '../store/useAppStore';
@@ -169,13 +170,14 @@ export const MyOrdersScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: 'transparent',
   },
   contentWrap: {
     maxWidth: 960,
     width: '100%',
     alignSelf: 'center',
     padding: SPACING.base,
+    paddingBottom: 60,
   },
   headerRow: {
     marginBottom: SPACING.md,
@@ -184,6 +186,7 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: '800',
     color: COLORS.navy,
+    letterSpacing: -0.4,
   },
   pageSub: {
     fontSize: 13,
@@ -200,10 +203,10 @@ const styles = StyleSheet.create({
   statusTabBtn: {
     paddingHorizontal: SPACING.md,
     paddingVertical: 7,
-    borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.full,
+    backgroundColor: 'rgba(255, 255, 255, 0.85)',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.1)',
   },
   statusTabBtnSelected: {
     backgroundColor: COLORS.navy,
@@ -222,16 +225,20 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
   },
   orderCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     padding: SPACING.base,
-    shadowColor: COLORS.shadowColor,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 16,
     elevation: 2,
+    ...(Platform.OS === 'web' ? {
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+    } as any : {}),
   },
   cardHeader: {
     flexDirection: 'row',
@@ -239,7 +246,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     paddingBottom: SPACING.sm,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderLight,
+    borderBottomColor: 'rgba(11, 31, 58, 0.06)',
   },
   orderNumber: {
     fontSize: 14,
@@ -254,7 +261,7 @@ const styles = StyleSheet.create({
   statusBadge: {
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: RADIUS.xs,
+    borderRadius: RADIUS.full,
   },
   statusBadgeText: {
     fontSize: 11,
@@ -273,7 +280,7 @@ const styles = StyleSheet.create({
   orderProductsSummary: {
     fontSize: 13,
     fontWeight: '700',
-    color: COLORS.primaryText,
+    color: COLORS.navy,
     marginBottom: 2,
   },
   orderMetaLine: {
@@ -310,10 +317,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 80,
     paddingHorizontal: SPACING.xl,
-    backgroundColor: COLORS.surface,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
     borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     marginVertical: SPACING.lg,
   },
   emptyTitle: {
@@ -336,7 +343,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.navy,
     paddingHorizontal: SPACING.lg,
     paddingVertical: 10,
-    borderRadius: RADIUS.sm,
+    borderRadius: RADIUS.md,
   },
   exploreBtnText: {
     color: COLORS.white,

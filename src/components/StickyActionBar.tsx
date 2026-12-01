@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
 import { COLORS, SPACING, RADIUS } from '../constants/theme';
 import { useAppStore } from '../store/useAppStore';
 import { Plus, Minus, ShoppingBag } from 'lucide-react-native';
@@ -101,18 +101,22 @@ export const StickyActionBar: React.FC<StickyActionBarProps> = ({
 
 const styles = StyleSheet.create({
   outerContainer: {
-    backgroundColor: COLORS.white,
+    backgroundColor: 'rgba(255, 255, 255, 0.90)',
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
+    borderTopColor: 'rgba(11, 31, 58, 0.08)',
     paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
+    paddingVertical: SPACING.sm + 2,
     width: '100%',
     alignItems: 'center',
-    shadowColor: COLORS.shadowColor,
-    shadowOffset: { width: 0, height: -3 },
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: -6 },
     shadowOpacity: 0.08,
-    shadowRadius: 10,
+    shadowRadius: 20,
     elevation: 12,
+    ...(Platform.OS === 'web' ? {
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+    } as any : {}),
   },
   bar: {
     flexDirection: 'row',
@@ -129,7 +133,8 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: '800',
     color: COLORS.secondaryText,
-    letterSpacing: 0.6,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
   },
   priceRow: {
     flexDirection: 'row',
@@ -154,31 +159,31 @@ const styles = StyleSheet.create({
   },
   specSummary: {
     fontSize: 11,
-    color: COLORS.oceanBlue,
+    color: COLORS.darkOrange,
     fontWeight: '600',
     marginTop: 1,
   },
   qtyContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.background,
-    borderRadius: RADIUS.full,
+    backgroundColor: '#EEEFE3',
+    borderRadius: RADIUS.md,
     padding: 3,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
   },
   qtyBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 30,
+    height: 30,
+    borderRadius: RADIUS.xs,
     backgroundColor: COLORS.white,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
+    shadowColor: COLORS.navy,
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0.06,
     shadowRadius: 2,
-    elevation: 2,
+    elevation: 1,
   },
   qtyBtnDisabled: {
     opacity: 0.4,
@@ -207,15 +212,20 @@ const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: COLORS.navy,
     paddingHorizontal: SPACING.lg,
-    paddingVertical: 14,
-    borderRadius: RADIUS.full,
-    borderWidth: 1.5,
-    borderColor: COLORS.darkOrange,
+    paddingVertical: 12,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.navy,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 3,
   },
   actionBtnText: {
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.white,
-    letterSpacing: 0.3,
+    letterSpacing: 0.2,
   },
 });

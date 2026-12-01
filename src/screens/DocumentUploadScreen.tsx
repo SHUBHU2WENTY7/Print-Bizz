@@ -8,7 +8,7 @@ import {
   Platform,
   ActivityIndicator 
 } from 'react-native';
-import { COLORS, SPACING, RADIUS } from '../constants/theme';
+import { COLORS, SPACING } from '../constants/theme';
 import { useAppStore } from '../store/useAppStore';
 import { processUploadedFile } from '../services/documentService';
 import { 
@@ -180,7 +180,7 @@ export const DocumentUploadScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: 'transparent',
   },
   contentWrap: {
     maxWidth: 780,
@@ -213,15 +213,20 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.lg,
   },
   dropZone: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.lg,
-    borderWidth: 2,
+    backgroundColor: 'rgba(255, 255, 255, 0.85)',
+    borderRadius: 16,
+    borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: COLORS.borderDark,
+    borderColor: 'rgba(11, 31, 58, 0.18)',
     padding: SPACING.xxxl,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: SPACING.lg,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 10,
+    elevation: 2,
   },
   dropTitle: {
     fontSize: 18,
@@ -241,8 +246,13 @@ const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: COLORS.darkOrange,
     paddingHorizontal: SPACING.xl,
-    paddingVertical: 12,
-    borderRadius: RADIUS.sm,
+    paddingVertical: 13,
+    borderRadius: 8,
+    shadowColor: COLORS.darkOrange,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 3,
   },
   browseBtnText: {
     color: COLORS.white,
@@ -260,12 +270,17 @@ const styles = StyleSheet.create({
     marginTop: SPACING.md,
   },
   uploadedCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.lg,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     padding: SPACING.xl,
     marginBottom: SPACING.lg,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.05,
+    shadowRadius: 16,
+    elevation: 3,
   },
   fileRow: {
     flexDirection: 'row',
@@ -275,8 +290,10 @@ const styles = StyleSheet.create({
   iconBox: {
     width: 54,
     height: 58,
-    borderRadius: RADIUS.sm,
-    backgroundColor: '#FFF7ED',
+    borderRadius: 8,
+    backgroundColor: '#FFF5F0',
+    borderWidth: 1,
+    borderColor: '#FFDBCF',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -320,11 +337,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: COLORS.surface,
+    backgroundColor: 'rgba(255, 255, 255, 0.8)',
     borderWidth: 1,
     borderColor: COLORS.border,
     paddingVertical: 12,
-    borderRadius: RADIUS.sm,
+    borderRadius: 8,
   },
   previewBtnText: {
     fontSize: 13,
@@ -340,7 +357,12 @@ const styles = StyleSheet.create({
     gap: 6,
     backgroundColor: COLORS.navy,
     paddingVertical: 12,
-    borderRadius: RADIUS.sm,
+    borderRadius: 8,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 3,
   },
   customizeBtnText: {
     fontSize: 13,
@@ -353,7 +375,7 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
     backgroundColor: '#F0F9FF',
     padding: SPACING.lg,
-    borderRadius: RADIUS.md,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: '#BAE6FD',
   },

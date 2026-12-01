@@ -6,7 +6,8 @@ import {
   ScrollView, 
   TouchableOpacity, 
   Image, 
-  TextInput 
+  TextInput,
+  Platform 
 } from 'react-native';
 import { COLORS, SPACING, RADIUS } from '../constants/theme';
 import { useAppStore } from '../store/useAppStore';
@@ -233,7 +234,7 @@ export const CartScreen: React.FC = () => {
               )}
 
               <View style={styles.breakdownRow}>
-                <Text style={styles.breakdownKey}>Estimated Delivery</Text>
+                <Text style={styles.breakdownKey}>Campus Delivery (Home Delivery +₹79)</Text>
                 <Text style={styles.breakdownVal}>
                   {deliveryFee === 0 ? 'FREE' : `₹${deliveryFee}`}
                 </Text>
@@ -283,13 +284,14 @@ export const CartScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: 'transparent',
   },
   contentWrap: {
     maxWidth: 1240,
     width: '100%',
     alignSelf: 'center',
     padding: SPACING.base,
+    paddingBottom: 60,
   },
   titleRow: {
     flexDirection: 'row',
@@ -301,6 +303,7 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: '800',
     color: COLORS.navy,
+    letterSpacing: -0.4,
   },
   clearCartText: {
     fontSize: 12,
@@ -318,11 +321,20 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
   },
   cartItemCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     padding: SPACING.md,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 16,
+    elevation: 2,
+    ...(Platform.OS === 'web' ? {
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+    } as any : {}),
   },
   itemTopRow: {
     flexDirection: 'row',
@@ -438,17 +450,27 @@ const styles = StyleSheet.create({
     width: 340,
   },
   summaryCard: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: 'rgba(255, 255, 255, 0.90)',
     borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     padding: SPACING.lg,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    elevation: 4,
+    ...(Platform.OS === 'web' ? {
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+    } as any : {}),
   },
   summaryTitle: {
     fontSize: 16,
     fontWeight: '800',
     color: COLORS.navy,
     marginBottom: SPACING.md,
+    letterSpacing: -0.3,
   },
   promoWrap: {
     marginBottom: SPACING.md,
@@ -457,22 +479,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.surfaceSubtle,
+    borderColor: 'rgba(11, 31, 58, 0.12)',
+    borderRadius: RADIUS.md,
+    backgroundColor: '#EEEFE3',
   },
   promoInput: {
     flex: 1,
     fontSize: 12,
     color: COLORS.primaryText,
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
     paddingVertical: 8,
   },
   applyBtn: {
     backgroundColor: COLORS.navy,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: RADIUS.xs,
+    borderRadius: RADIUS.sm,
     marginRight: 3,
   },
   applyBtnText: {
@@ -524,14 +546,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: COLORS.darkOrange,
+    backgroundColor: COLORS.navy,
     paddingVertical: 13,
-    borderRadius: RADIUS.sm,
+    borderRadius: RADIUS.md,
   },
   checkoutBtnText: {
     color: COLORS.white,
     fontSize: 14,
     fontWeight: '800',
+    letterSpacing: 0.2,
   },
   trustBadgesRow: {
     flexDirection: 'row',

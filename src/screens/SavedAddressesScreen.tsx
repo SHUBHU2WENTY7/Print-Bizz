@@ -5,7 +5,8 @@ import {
   StyleSheet, 
   ScrollView, 
   TouchableOpacity, 
-  TextInput 
+  TextInput,
+  Platform 
 } from 'react-native';
 import { COLORS, SPACING, RADIUS } from '../constants/theme';
 import { useAppStore } from '../store/useAppStore';
@@ -226,7 +227,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.navy,
     paddingHorizontal: 12,
     paddingVertical: 7,
-    borderRadius: RADIUS.xs,
+    borderRadius: RADIUS.md,
   },
   addBtnText: {
     color: COLORS.white,
@@ -237,6 +238,7 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: '800',
     color: COLORS.navy,
+    letterSpacing: -0.4,
   },
   pageSub: {
     fontSize: 12,
@@ -245,13 +247,22 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.lg,
   },
   formCard: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
     padding: SPACING.lg,
-    borderRadius: RADIUS.md,
+    borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     marginBottom: SPACING.lg,
     gap: SPACING.sm,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 16,
+    elevation: 2,
+    ...(Platform.OS === 'web' ? {
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+    } as any : {}),
   },
   formTitle: {
     fontSize: 15,
@@ -267,10 +278,10 @@ const styles = StyleSheet.create({
   labelPill: {
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: RADIUS.xs,
+    borderRadius: RADIUS.full,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surfaceSubtle,
+    borderColor: 'rgba(11, 31, 58, 0.1)',
+    backgroundColor: '#EEEFE3',
   },
   labelPillActive: {
     backgroundColor: COLORS.navy,
@@ -294,12 +305,12 @@ const styles = StyleSheet.create({
   },
   input: {
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.xs,
+    borderColor: 'rgba(11, 31, 58, 0.14)',
+    borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.sm,
     paddingVertical: 7,
     fontSize: 12,
-    backgroundColor: COLORS.white,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
   },
   rowInputs: {
     flexDirection: 'row',
@@ -320,10 +331,10 @@ const styles = StyleSheet.create({
     color: COLORS.secondaryText,
   },
   saveBtn: {
-    backgroundColor: COLORS.darkOrange,
+    backgroundColor: COLORS.navy,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderRadius: RADIUS.xs,
+    borderRadius: RADIUS.md,
   },
   saveBtnText: {
     color: COLORS.white,
@@ -334,15 +345,24 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
   },
   addressCard: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
     padding: SPACING.lg,
-    borderRadius: RADIUS.md,
+    borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 16,
+    elevation: 2,
+    ...(Platform.OS === 'web' ? {
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+    } as any : {}),
   },
   addressCardDefault: {
     borderColor: COLORS.navy,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#EEEFE3',
   },
   addressTop: {
     flexDirection: 'row',

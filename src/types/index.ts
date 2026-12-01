@@ -23,11 +23,12 @@ export interface CoverCustomization {
   projectTitle: string;
   degreeBranch: string;
   academicYear: string;
+  semester?: string;
   rollNumber: string;
   guideName: string;
   spineText: string;
-  coverColor: 'Classic Midnight Black' | 'Royal Navy Blue' | 'Deep Maroon' | 'Dark Emerald';
-  embossingFoil: 'Gold Foil' | 'Silver Foil' | 'Rose Gold';
+  coverColor: 'Classic Midnight Black';
+  embossingFoil: 'Gold Foil';
   finish: 'Matte Laminated' | 'Gloss Laminated';
   collegeLogo?: string | null;
 }
@@ -38,10 +39,19 @@ export interface UserProfile {
   phone: string;
   state: string;
   city: string;
+  pincode?: string;
   college: string;
   collegeAddress: string;
   university: string;
   rollNumber: string;
+  seatNumber?: string;
+  year?: string;
+  semester?: string;
+  authProvider?: 'google' | 'otp' | 'google+otp';
+  googleEmail?: string;
+  googleAvatar?: string | null;
+  termsAccepted?: boolean;
+  termsAcceptedAt?: string;
   idCardFront?: string | null;
   idCardBack?: string | null;
   isRegistered: boolean;
@@ -141,6 +151,7 @@ export interface PriceBreakdown {
   copies: number;
   subtotal: number;
   deliveryFee: number;
+  homeDeliveryCharge?: number;
   gstTax: number;
   total: number;
   discount: number;
@@ -201,9 +212,12 @@ export interface Order {
   address: CustomerAddress;
   items: CartItem[];
   pricing: PriceBreakdown;
-  paymentMethod: 'UPI' | 'Cards' | 'Net Banking' | 'Cash on Delivery';
+  deliveryType?: 'campus' | 'home';
+  paymentMethod: 'Razorpay' | 'UPI';
   paymentStatus: 'PAID' | 'PENDING' | 'REFUNDED';
   transactionId: string;
+  razorpayPaymentId?: string;
+  razorpayOrderId?: string;
   orderStatus: 'Processing' | 'Printing' | 'Binding' | 'Shipped' | 'Out for Delivery' | 'Delivered' | 'Cancelled';
   barcodeToken: string;
   stages: TrackingStage[];

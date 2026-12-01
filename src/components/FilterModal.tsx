@@ -7,7 +7,7 @@ import {
   TouchableOpacity, 
   ScrollView
 } from 'react-native';
-import { COLORS, SPACING, RADIUS } from '../constants/theme';
+import { COLORS, SPACING } from '../constants/theme';
 import { useAppStore } from '../store/useAppStore';
 import { X, RotateCcw, Check, SlidersHorizontal } from 'lucide-react-native';
 
@@ -289,23 +289,25 @@ export const FilterModal: React.FC = () => {
 const styles = StyleSheet.create({
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(16, 35, 63, 0.45)',
+    backgroundColor: 'rgba(11, 31, 58, 0.45)',
     justifyContent: 'flex-end',
     alignItems: 'center',
   },
   sheetContainer: {
-    backgroundColor: COLORS.white,
-    borderTopLeftRadius: RADIUS.xl,
-    borderTopRightRadius: RADIUS.xl,
+    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     width: '100%',
     maxWidth: 640,
     maxHeight: '85%',
-    shadowColor: COLORS.shadowColor,
-    shadowOffset: { width: 0, height: -4 },
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: -6 },
     shadowOpacity: 0.15,
-    shadowRadius: 16,
+    shadowRadius: 20,
     elevation: 20,
     overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
   },
   sheetHeader: {
     flexDirection: 'row',
@@ -314,7 +316,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.base,
     paddingVertical: SPACING.md,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    borderBottomColor: 'rgba(11, 31, 58, 0.08)',
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
   },
   titleGroup: {
     flexDirection: 'row',
@@ -329,8 +332,8 @@ const styles = StyleSheet.create({
   closeBtn: {
     width: 32,
     height: 32,
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.background,
+    borderRadius: 16,
+    backgroundColor: '#EEEFE3',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -366,12 +369,12 @@ const styles = StyleSheet.create({
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.background,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: 9999,
+    backgroundColor: '#EEEFE3',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
   },
   pillSelected: {
     backgroundColor: COLORS.navy,
@@ -402,10 +405,10 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   histoBarActive: {
-    backgroundColor: COLORS.oceanBlue,
+    backgroundColor: COLORS.darkOrange,
   },
   histoBarInactive: {
-    backgroundColor: COLORS.borderLight,
+    backgroundColor: '#EEEFE3',
   },
   pricePillRow: {
     flexDirection: 'row',
@@ -414,16 +417,16 @@ const styles = StyleSheet.create({
   },
   smallPill: {
     flex: 1,
-    paddingVertical: 6,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.background,
+    paddingVertical: 7,
+    borderRadius: 8,
+    backgroundColor: '#EEEFE3',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
   },
   smallPillSelected: {
-    backgroundColor: COLORS.lightBlue,
-    borderColor: COLORS.oceanBlue,
+    backgroundColor: '#FFF5F0',
+    borderColor: '#EC5E27',
   },
   smallPillText: {
     fontSize: 12,
@@ -431,7 +434,7 @@ const styles = StyleSheet.create({
     color: COLORS.secondaryText,
   },
   smallPillTextSelected: {
-    color: COLORS.oceanBlue,
+    color: '#EC5E27',
     fontWeight: '700',
   },
   verticalList: {
@@ -441,33 +444,33 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: SPACING.md,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.background,
+    borderRadius: 8,
+    backgroundColor: '#FAFAEE',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     gap: SPACING.sm,
   },
   cardPillSelected: {
-    backgroundColor: COLORS.lightBlue,
-    borderColor: COLORS.oceanBlue,
+    backgroundColor: '#FFF5F0',
+    borderColor: '#EC5E27',
   },
   radioCircle: {
     width: 18,
     height: 18,
     borderRadius: 9,
     borderWidth: 2,
-    borderColor: COLORS.secondaryText,
+    borderColor: 'rgba(11, 31, 58, 0.25)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   radioCircleSelected: {
-    borderColor: COLORS.oceanBlue,
+    borderColor: '#EC5E27',
   },
   radioInner: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: COLORS.oceanBlue,
+    backgroundColor: '#EC5E27',
   },
   cardPillText: {
     fontSize: 13,
@@ -484,21 +487,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: SPACING.base,
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
+    borderTopColor: 'rgba(11, 31, 58, 0.08)',
     gap: SPACING.md,
-    backgroundColor: COLORS.white,
+    backgroundColor: 'rgba(255, 255, 255, 0.96)',
   },
   resetBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 14,
+    paddingVertical: 13,
     paddingHorizontal: 18,
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.background,
+    borderRadius: 8,
+    backgroundColor: '#EEEFE3',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
   },
   resetBtnText: {
     fontSize: 14,
@@ -509,9 +512,14 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 14,
-    borderRadius: RADIUS.full,
+    paddingVertical: 13,
+    borderRadius: 8,
     backgroundColor: COLORS.darkOrange,
+    shadowColor: COLORS.darkOrange,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 3,
   },
   applyBtnText: {
     fontSize: 14,

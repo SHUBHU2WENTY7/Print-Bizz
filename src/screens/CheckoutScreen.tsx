@@ -1,52 +1,73 @@
 import React, { useState } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  ScrollView, 
-  TouchableOpacity, 
-  TextInput, 
-  ActivityIndicator 
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  TextInput,
+  ActivityIndicator,
+  Platform,
 } from 'react-native';
 import { COLORS, SPACING, RADIUS } from '../constants/theme';
 import { useAppStore } from '../store/useAppStore';
 import { EditBlackBookModal } from '../components/EditBlackBookModal';
-import { CartItem } from '../types';
-import { 
-  ShieldCheck, 
-  Plus, 
+import { HOME_DELIVERY_EXTRA_CHARGE } from '../services/pricingService';
+import { CartItem, Order } from '../types';
+import {
+  ShieldCheck,
+  Plus,
   ArrowRight,
   Edit3,
   User,
-  BookOpen
+  BookOpen,
+  Home,
+  Building2,
+  Clock,
+  Lock,
+  AlertCircle,
 } from 'lucide-react-native';
 
 export const CheckoutScreen: React.FC = () => {
-  const { 
-    addresses, 
-    selectedAddressId, 
-    setSelectedAddressId, 
+  const {
+    addresses,
+    selectedAddressId,
+    setSelectedAddressId,
     addAddress,
-    cart, 
-    placeOrder, 
-    updateCartItemCustomization
+    cart,
+    setPendingCheckout,
+    navigateTo,
+    updateCartItemCustomization,
+    userProfile,
   } = useAppStore();
 
+  const homeAddresses = addresses.filter((a) => a.label.toLowerCase().includes('home'));
+  const campusAddresses = addresses.filter((a) => !a.label.toLowerCase().includes('home'));
+  const selectedAddress = addresses.find((a) => a.id === selectedAddressId) || addresses[0];
+
+  const [deliveryType, setDeliveryType] = useState<'campus' | 'home'>(
+    selectedAddress?.label?.toLowerCase().includes('home') ? 'home' : 'campus'
+  );
   const [deliverySpeed, setDeliverySpeed] = useState<'standard' | 'express'>('standard');
-  const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'Cards' | 'Net Banking' | 'Cash on Delivery'>('UPI');
+  const [paymentMethod] = useState<Order['paymentMethod']>('UPI');
   const [deliveryInstructions, setDeliveryInstructions] = useState('');
-  const [isPlacingOrder, setIsPlacingOrder] = useState(false);
+  const [isProceeding, setIsProceeding] = useState(false);
   const [showAddAddressForm, setShowAddAddressForm] = useState(false);
   const [editingCheckoutItem, setEditingCheckoutItem] = useState<CartItem | null>(null);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   // New Address Form State
   const [newLabel, setNewLabel] = useState('College');
-  const [newName, setNewName] = useState('');
-  const [newPhone, setNewPhone] = useState('');
+  const [newName, setNewName] = useState(userProfile.name || '');
+  const [newPhone, setNewPhone] = useState(userProfile.phone || '');
   const [newLine1, setNewLine1] = useState('');
   const [newArea, setNewArea] = useState('');
-  const [newCity, setNewCity] = useState('Mumbai');
-  const [newPincode, setNewPincode] = useState('');
+  const [newCity, setNewCity] = useState(userProfile.city || 'Mumbai');
+  const [newPincode, setNewPincode] = useState(userProfile.pincode || '');
+
+  const displayedAddresses = deliveryType === 'home' ? homeAddresses : campusAddresses;
+  const activeSelectedInMode = displayedAddresses.find((a) => a.id === selectedAddressId);
+  const hasValidHomeAddress = deliveryType !== 'home' || Boolean(activeSelectedInMode);
 
   let subtotal = 0;
   let taxGst = 0;
@@ -55,37 +76,83 @@ export const CheckoutScreen: React.FC = () => {
     taxGst += i.pricing.gstTax;
   });
 
-  const baseDeliveryFee = subtotal >= 699 ? 0 : 49;
-  const speedFee = deliverySpeed === 'express' ? 99 : baseDeliveryFee;
-  const grandTotal = subtotal + speedFee + taxGst;
+  const baseDeliveryFee = deliverySpeed === 'express' ? 99 : subtotal >= 699 ? 0 : 49;
+  const homeDeliveryCharge = deliveryType === 'home' ? HOME_DELIVERY_EXTRA_CHARGE : 0;
+  const totalDeliveryFee = baseDeliveryFee + homeDeliveryCharge;
+  const grandTotal = subtotal + totalDeliveryFee + taxGst;
+
+  const handleSelectDeliveryType = (type: 'campus' | 'home') => {
+    setDeliveryType(type);
+    setCheckoutError(null);
+    if (type === 'home') {
+      if (homeAddresses.length > 0) {
+        setSelectedAddressId(homeAddresses[0].id);
+        setShowAddAddressForm(false);
+      } else {
+        setNewLabel('Home');
+        setShowAddAddressForm(true);
+      }
+    } else {
+      if (campusAddresses.length > 0) {
+        setSelectedAddressId(campusAddresses[0].id);
+        setShowAddAddressForm(false);
+      } else {
+        setNewLabel('College');
+      }
+    }
+  };
 
   const handleSaveAddress = () => {
-    if (!newName || !newPhone || !newLine1 || !newPincode) {
-      alert('Please fill in recipient name, phone, address and PIN code.');
+    if (!newName.trim() || !newPhone.trim() || !newLine1.trim() || !newPincode.trim()) {
+      setCheckoutError('Please fill in recipient name, phone, flat/house address, and PIN code.');
       return;
     }
+    const finalLabel = deliveryType === 'home' ? 'Home' : newLabel;
     addAddress({
-      label: newLabel,
-      recipientName: newName,
-      phone: newPhone,
-      line1: newLine1,
-      area: newArea,
-      city: newCity,
-      pincode: newPincode,
+      label: finalLabel,
+      recipientName: newName.trim(),
+      phone: newPhone.trim(),
+      line1: newLine1.trim(),
+      area: newArea.trim(),
+      city: newCity.trim() || 'Mumbai',
+      pincode: newPincode.trim(),
       isDefault: false,
     });
+    setCheckoutError(null);
+    setNewLine1('');
+    setNewArea('');
+    setNewPincode('');
     setShowAddAddressForm(false);
   };
 
-  const handleConfirmOrder = async () => {
-    setIsPlacingOrder(true);
-    try {
-      await placeOrder(paymentMethod, deliveryInstructions);
-    } catch {
-      alert('Failed to place order. Please try again.');
-    } finally {
-      setIsPlacingOrder(false);
+  const handleProceedToRazorpay = () => {
+    setCheckoutError(null);
+    if (cart.length === 0) {
+      setCheckoutError('Your cart is empty.');
+      return;
     }
+    if (deliveryType === 'home' && !hasValidHomeAddress) {
+      setNewLabel('Home');
+      setShowAddAddressForm(true);
+      setCheckoutError('Please add and select your Home Address before proceeding with Home Delivery.');
+      return;
+    }
+
+    setIsProceeding(true);
+    setPendingCheckout({
+      paymentMethod,
+      deliveryType,
+      deliverySpeed,
+      deliveryInstructions,
+      subtotal,
+      baseDeliveryFee,
+      homeDeliveryCharge,
+      deliveryFee: totalDeliveryFee,
+      gstTax: taxGst,
+      grandTotal,
+    });
+    setIsProceeding(false);
+    navigateTo('razorpay_payment');
   };
 
   return (
@@ -111,16 +178,15 @@ export const CheckoutScreen: React.FC = () => {
                   <View key={item.id} style={styles.checkoutItemRow}>
                     <View style={styles.itemMetaLeft}>
                       <Text style={styles.checkoutItemName}>{item.product.name}</Text>
-                      
-                      {/* Candidate Name Badge (Interactive) */}
-                      <TouchableOpacity 
+
+                      <TouchableOpacity
                         style={styles.candidateNameBadge}
                         onPress={() => setEditingCheckoutItem(item)}
                         activeOpacity={0.8}
                       >
                         <User size={12} color={COLORS.navy} />
                         <Text style={styles.candidateNameText}>
-                          Student: {item.customization.cover.studentName}
+                          Student: {item.customization.cover.studentName || 'Add Name'}
                         </Text>
                         <Text style={styles.inlineEditBtnText}>Edit Name ✏️</Text>
                       </TouchableOpacity>
@@ -134,7 +200,7 @@ export const CheckoutScreen: React.FC = () => {
                     </View>
 
                     <View style={styles.itemMetaRight}>
-                      <TouchableOpacity 
+                      <TouchableOpacity
                         style={styles.quickEditBtn}
                         onPress={() => setEditingCheckoutItem(item)}
                         activeOpacity={0.8}
@@ -151,28 +217,80 @@ export const CheckoutScreen: React.FC = () => {
               </View>
             </View>
 
-            {/* STEP 1: DELIVERY ADDRESS */}
+            {/* STEP 1: DELIVERY MODE & ADDRESS */}
             <View style={styles.checkoutCard}>
               <View style={styles.cardHeaderRow}>
-                <View style={styles.stepNumBadge}><Text style={styles.stepNumText}>1</Text></View>
-                <Text style={styles.cardHeaderTitle}>Delivery Address</Text>
-                <TouchableOpacity 
+                <View style={styles.stepNumBadge}>
+                  <Text style={styles.stepNumText}>1</Text>
+                </View>
+                <Text style={styles.cardHeaderTitle}>Delivery Destination & Address</Text>
+                <TouchableOpacity
                   style={styles.addAddressToggleBtn}
-                  onPress={() => setShowAddAddressForm(!showAddAddressForm)}
+                  onPress={() => {
+                    setNewLabel(deliveryType === 'home' ? 'Home' : 'College');
+                    setShowAddAddressForm(!showAddAddressForm);
+                  }}
                 >
                   <Plus size={14} color={COLORS.navy} />
-                  <Text style={styles.addAddressToggleText}>Add Address</Text>
+                  <Text style={styles.addAddressToggleText}>
+                    {deliveryType === 'home' ? 'Add Home Address' : 'Add Address'}
+                  </Text>
                 </TouchableOpacity>
               </View>
 
-              {/* Add Address Form Modal / Inline */}
+              {/* Campus vs Home Delivery Selector */}
+              <View style={styles.deliveryTypeRow}>
+                <TouchableOpacity
+                  style={[styles.deliveryTypeCard, deliveryType === 'campus' && styles.deliveryTypeCardSelected]}
+                  onPress={() => handleSelectDeliveryType('campus')}
+                  activeOpacity={0.85}
+                >
+                  <View style={styles.deliveryTypeTop}>
+                    <Building2 size={16} color={deliveryType === 'campus' ? COLORS.navy : COLORS.secondaryText} />
+                    <Text style={[styles.deliveryTypeTitle, deliveryType === 'campus' && { color: COLORS.navy }]}>
+                      College Campus
+                    </Text>
+                  </View>
+                  <Text style={styles.deliveryTypeSub}>Standard rate ({subtotal >= 699 ? 'FREE' : '₹49'})</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.deliveryTypeCard, deliveryType === 'home' && styles.deliveryTypeCardSelected]}
+                  onPress={() => handleSelectDeliveryType('home')}
+                  activeOpacity={0.85}
+                >
+                  <View style={styles.deliveryTypeTop}>
+                    <Home size={16} color={deliveryType === 'home' ? COLORS.darkOrange : COLORS.secondaryText} />
+                    <Text style={[styles.deliveryTypeTitle, deliveryType === 'home' && { color: COLORS.navy }]}>
+                      Home Delivery
+                    </Text>
+                  </View>
+                  <Text style={[styles.deliveryTypeSub, { color: COLORS.darkOrange, fontWeight: '700' }]}>
+                    +₹{HOME_DELIVERY_EXTRA_CHARGE} Extra Home Charge
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              {deliveryType === 'home' && (
+                <View style={styles.homeExtraNotice}>
+                  <Home size={14} color={COLORS.darkOrange} />
+                  <Text style={styles.homeExtraNoticeText}>
+                    {homeAddresses.length === 0
+                      ? `Home Delivery (+₹${HOME_DELIVERY_EXTRA_CHARGE} extra) requires a Home Address. Please add your home address below.`
+                      : `Home Doorstep Delivery includes an extra courier charge of ₹${HOME_DELIVERY_EXTRA_CHARGE}.`}
+                  </Text>
+                </View>
+              )}
+
+              {/* Add Address Form Inline */}
               {showAddAddressForm && (
                 <View style={styles.newAddressFormBox}>
-                  <Text style={styles.formSectionTitle}>Add New Delivery Address</Text>
-                  
-                  {/* Address Type Selector */}
+                  <Text style={styles.formSectionTitle}>
+                    {deliveryType === 'home' ? 'Add Home Delivery Address (Required)' : 'Add New Delivery Address'}
+                  </Text>
+
                   <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
-                    {['College', 'Hostel', 'Home'].map((tag) => (
+                    {(deliveryType === 'home' ? ['Home'] : ['College', 'Hostel']).map((tag) => (
                       <TouchableOpacity
                         key={tag}
                         style={{
@@ -185,69 +303,78 @@ export const CheckoutScreen: React.FC = () => {
                         }}
                         onPress={() => setNewLabel(tag)}
                       >
-                        <Text style={{
-                          fontSize: 11,
-                          fontWeight: '700',
-                          color: newLabel === tag ? COLORS.white : COLORS.secondaryText,
-                        }}>{tag}</Text>
+                        <Text
+                          style={{
+                            fontSize: 11,
+                            fontWeight: '700',
+                            color: newLabel === tag ? COLORS.white : COLORS.secondaryText,
+                          }}
+                        >
+                          {tag} {tag === 'Home' ? `(+₹${HOME_DELIVERY_EXTRA_CHARGE})` : ''}
+                        </Text>
                       </TouchableOpacity>
                     ))}
                   </View>
 
                   <View style={styles.formRow}>
-                    <TextInput 
-                      style={[styles.formInput, { flex: 1 }]} 
-                      placeholder="Recipient Full Name" 
-                      value={newName} 
-                      onChangeText={setNewName} 
+                    <TextInput
+                      style={[styles.formInput, { flex: 1 }]}
+                      placeholder="Recipient Full Name"
+                      value={newName}
+                      onChangeText={setNewName}
                     />
-                    <TextInput 
-                      style={[styles.formInput, { flex: 1 }]} 
-                      placeholder="Contact Phone Number" 
-                      value={newPhone} 
-                      onChangeText={setNewPhone} 
-                      keyboardType="phone-pad" 
+                    <TextInput
+                      style={[styles.formInput, { flex: 1 }]}
+                      placeholder="Contact Phone Number"
+                      value={newPhone}
+                      onChangeText={setNewPhone}
+                      keyboardType="phone-pad"
                     />
                   </View>
-                  <TextInput 
-                    style={styles.formInput} 
-                    placeholder="Flat / Room No., Building Name, College Campus" 
-                    value={newLine1} 
-                    onChangeText={setNewLine1} 
+                  <TextInput
+                    style={styles.formInput}
+                    placeholder={
+                      deliveryType === 'home'
+                        ? 'House / Flat No., Building / Society Name'
+                        : 'Department / Hostel Room, College Campus'
+                    }
+                    value={newLine1}
+                    onChangeText={setNewLine1}
                   />
                   <View style={styles.formRow}>
-                    <TextInput 
-                      style={[styles.formInput, { flex: 1 }]} 
-                      placeholder="Area / Street / Locality" 
-                      value={newArea} 
-                      onChangeText={setNewArea} 
+                    <TextInput
+                      style={[styles.formInput, { flex: 1 }]}
+                      placeholder="Area / Street / Locality"
+                      value={newArea}
+                      onChangeText={setNewArea}
                     />
-                    <TextInput 
-                      style={[styles.formInput, { flex: 1 }]} 
-                      placeholder="City" 
-                      value={newCity} 
-                      onChangeText={setNewCity} 
+                    <TextInput
+                      style={[styles.formInput, { flex: 1 }]}
+                      placeholder="City"
+                      value={newCity}
+                      onChangeText={setNewCity}
                     />
-                    <TextInput 
-                      style={[styles.formInput, { width: 100 }]} 
-                      placeholder="PIN Code" 
-                      value={newPincode} 
-                      onChangeText={setNewPincode} 
-                      keyboardType="numeric" 
+                    <TextInput
+                      style={[styles.formInput, { width: 100 }]}
+                      placeholder="PIN Code"
+                      value={newPincode}
+                      onChangeText={setNewPincode}
+                      keyboardType="numeric"
                     />
                   </View>
                   <View style={styles.formActionsRow}>
-                    <TouchableOpacity 
-                      style={styles.cancelAddressBtn}
-                      onPress={() => setShowAddAddressForm(false)}
-                    >
-                      <Text style={styles.cancelAddressBtnText}>Cancel</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity 
-                      style={styles.saveAddressBtn}
-                      onPress={handleSaveAddress}
-                    >
-                      <Text style={styles.saveAddressBtnText}>Save Address</Text>
+                    {!(deliveryType === 'home' && homeAddresses.length === 0) && (
+                      <TouchableOpacity
+                        style={styles.cancelAddressBtn}
+                        onPress={() => setShowAddAddressForm(false)}
+                      >
+                        <Text style={styles.cancelAddressBtnText}>Cancel</Text>
+                      </TouchableOpacity>
+                    )}
+                    <TouchableOpacity style={styles.saveAddressBtn} onPress={handleSaveAddress}>
+                      <Text style={styles.saveAddressBtnText}>
+                        {deliveryType === 'home' ? 'Save Home Address' : 'Save Address'}
+                      </Text>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -255,29 +382,44 @@ export const CheckoutScreen: React.FC = () => {
 
               {/* Addresses List */}
               <View style={styles.addressesList}>
-                {addresses.map((addr) => {
-                  const isSelected = selectedAddressId === addr.id;
-                  return (
-                    <TouchableOpacity
-                      key={addr.id}
-                      style={[styles.addressItemCard, isSelected && styles.addressItemCardSelected]}
-                      onPress={() => setSelectedAddressId(addr.id)}
-                      activeOpacity={0.8}
-                    >
-                      <View style={[styles.radioCircle, isSelected && styles.radioCircleSelected]}>
-                        {isSelected && <View style={styles.radioInnerDot} />}
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <View style={styles.addressLabelRow}>
-                          <Text style={styles.addressRecipient}>{addr.recipientName}</Text>
-                          <View style={styles.addressTag}><Text style={styles.addressTagText}>{addr.label}</Text></View>
+                {displayedAddresses.length === 0 ? (
+                  <View style={styles.emptyAddressBanner}>
+                    <Text style={styles.emptyAddressText}>
+                      {deliveryType === 'home'
+                        ? 'No Home Address saved yet. Use the form above to add your Home Address.'
+                        : 'No College Campus address saved yet. Locate your college in Profile or add an address above.'}
+                    </Text>
+                  </View>
+                ) : (
+                  displayedAddresses.map((addr) => {
+                    const isSelected = selectedAddressId === addr.id;
+                    return (
+                      <TouchableOpacity
+                        key={addr.id}
+                        style={[styles.addressItemCard, isSelected && styles.addressItemCardSelected]}
+                        onPress={() => setSelectedAddressId(addr.id)}
+                        activeOpacity={0.8}
+                      >
+                        <View style={[styles.radioCircle, isSelected && styles.radioCircleSelected]}>
+                          {isSelected && <View style={styles.radioInnerDot} />}
                         </View>
-                        <Text style={styles.addressText}>{addr.line1}, {addr.area}, {addr.city} - {addr.pincode}</Text>
-                        <Text style={styles.addressPhone}>Phone: {addr.phone}</Text>
-                      </View>
-                    </TouchableOpacity>
-                  );
-                })}
+                        <View style={{ flex: 1 }}>
+                          <View style={styles.addressLabelRow}>
+                            <Text style={styles.addressRecipient}>{addr.recipientName}</Text>
+                            <View style={styles.addressTag}>
+                              <Text style={styles.addressTagText}>{addr.label}</Text>
+                            </View>
+                          </View>
+                          <Text style={styles.addressText}>
+                            {addr.line1}, {addr.area ? `${addr.area}, ` : ''}
+                            {addr.city} - {addr.pincode}
+                          </Text>
+                          <Text style={styles.addressPhone}>Phone: {addr.phone}</Text>
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })
+                )}
               </View>
 
               <TextInput
@@ -291,7 +433,9 @@ export const CheckoutScreen: React.FC = () => {
             {/* STEP 2: DELIVERY SPEED */}
             <View style={styles.checkoutCard}>
               <View style={styles.cardHeaderRow}>
-                <View style={styles.stepNumBadge}><Text style={styles.stepNumText}>2</Text></View>
+                <View style={styles.stepNumBadge}>
+                  <Text style={styles.stepNumText}>2</Text>
+                </View>
                 <Text style={styles.cardHeaderTitle}>Delivery Speed</Text>
               </View>
 
@@ -322,38 +466,48 @@ export const CheckoutScreen: React.FC = () => {
               </View>
             </View>
 
-            {/* STEP 3: PAYMENT METHOD */}
+            {/* STEP 3: PAYMENT METHOD (RAZORPAY UPI ONLY + COD COMING SOON) */}
             <View style={styles.checkoutCard}>
               <View style={styles.cardHeaderRow}>
-                <View style={styles.stepNumBadge}><Text style={styles.stepNumText}>3</Text></View>
-                <Text style={styles.cardHeaderTitle}>Payment Method</Text>
+                <View style={styles.stepNumBadge}>
+                  <Text style={styles.stepNumText}>3</Text>
+                </View>
+                <Text style={styles.cardHeaderTitle}>Payment Method (Razorpay UPI)</Text>
               </View>
 
               <View style={styles.paymentMethodsList}>
-                {[
-                  { id: 'UPI', label: 'Instant UPI (Google Pay, PhonePe, Paytm, QR)', note: 'Fastest verification' },
-                  { id: 'Cards', label: 'Credit / Debit Cards (Visa, MasterCard, RuPay)', note: 'All bank cards supported' },
-                  { id: 'Net Banking', label: 'Net Banking (SBI, HDFC, ICICI, Axis & 50+ Banks)', note: 'Direct bank transfer' },
-                  { id: 'Cash on Delivery', label: 'Cash on Delivery (Pay upon arrival)', note: 'Cash or QR scan at doorstep' },
-                ].map((pm) => {
-                  const isSelected = paymentMethod === pm.id;
-                  return (
-                    <TouchableOpacity
-                      key={pm.id}
-                      style={[styles.paymentMethodCard, isSelected && styles.paymentMethodCardSelected]}
-                      onPress={() => setPaymentMethod(pm.id as any)}
-                      activeOpacity={0.8}
-                    >
-                      <View style={[styles.radioCircle, isSelected && styles.radioCircleSelected]}>
-                        {isSelected && <View style={styles.radioInnerDot} />}
+                <View style={[styles.paymentMethodCard, styles.paymentMethodCardSelected]}>
+                  <View style={[styles.radioCircle, styles.radioCircleSelected]}>
+                    <View style={styles.radioInnerDot} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.paymentLabel}>
+                      UPI via Razorpay (Google Pay, PhonePe, Paytm, BHIM QR)
+                    </Text>
+                    <Text style={styles.paymentNote}>
+                      Real-time Razorpay UPI checkout • Order confirms only after UPI payment completes
+                    </Text>
+                  </View>
+                </View>
+
+                {/* Cash on Delivery — Disabled / Coming Soon */}
+                <View style={styles.codComingSoonCard}>
+                  <View style={styles.codDisabledRadio}>
+                    <Lock size={11} color={COLORS.mutedText} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <View style={styles.codTitleRow}>
+                      <Text style={styles.codDisabledLabel}>Cash on Delivery</Text>
+                      <View style={styles.comingSoonPill}>
+                        <Clock size={10} color="#B45309" />
+                        <Text style={styles.comingSoonPillText}>COMING SOON</Text>
                       </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.paymentLabel}>{pm.label}</Text>
-                        <Text style={styles.paymentNote}>{pm.note}</Text>
-                      </View>
-                    </TouchableOpacity>
-                  );
-                })}
+                    </View>
+                    <Text style={styles.codDisabledNote}>
+                      Temporarily unavailable. Pay via Razorpay UPI to confirm your order.
+                    </Text>
+                  </View>
+                </View>
               </View>
             </View>
           </View>
@@ -364,14 +518,31 @@ export const CheckoutScreen: React.FC = () => {
               <Text style={styles.summaryHeading}>Payment Breakdown</Text>
 
               <View style={styles.summaryItemRow}>
-                <Text style={styles.summaryKey}>Items Subtotal ({cart.length} {cart.length === 1 ? 'item' : 'items'})</Text>
+                <Text style={styles.summaryKey}>
+                  Items Subtotal ({cart.length} {cart.length === 1 ? 'item' : 'items'})
+                </Text>
                 <Text style={styles.summaryVal}>₹{subtotal}</Text>
               </View>
 
               <View style={styles.summaryItemRow}>
-                <Text style={styles.summaryKey}>Delivery Charges</Text>
-                <Text style={styles.summaryVal}>{speedFee === 0 ? 'FREE' : `₹${speedFee}`}</Text>
+                <Text style={styles.summaryKey}>
+                  {deliverySpeed === 'express' ? 'Express Courier Fee' : 'Standard Delivery Fee'}
+                </Text>
+                <Text style={styles.summaryVal}>
+                  {baseDeliveryFee === 0 ? 'FREE' : `₹${baseDeliveryFee}`}
+                </Text>
               </View>
+
+              {homeDeliveryCharge > 0 && (
+                <View style={styles.summaryItemRow}>
+                  <Text style={[styles.summaryKey, { color: COLORS.darkOrange, fontWeight: '700' }]}>
+                    Home Delivery Extra Charge
+                  </Text>
+                  <Text style={[styles.summaryVal, { color: COLORS.darkOrange, fontWeight: '800' }]}>
+                    +₹{homeDeliveryCharge}
+                  </Text>
+                </View>
+              )}
 
               <View style={styles.summaryItemRow}>
                 <Text style={styles.summaryKey}>GST Tax (12%)</Text>
@@ -383,17 +554,31 @@ export const CheckoutScreen: React.FC = () => {
                 <Text style={styles.grandTotalAmount}>₹{grandTotal}</Text>
               </View>
 
-              <TouchableOpacity 
-                style={styles.placeOrderBtn}
-                onPress={handleConfirmOrder}
-                disabled={isPlacingOrder}
+              {checkoutError && (
+                <View style={styles.errorBanner}>
+                  <AlertCircle size={14} color="#93000A" />
+                  <Text style={styles.errorBannerText}>{checkoutError}</Text>
+                </View>
+              )}
+
+              <TouchableOpacity
+                style={[
+                  styles.placeOrderBtn,
+                  !hasValidHomeAddress && styles.placeOrderBtnDisabled,
+                ]}
+                onPress={handleProceedToRazorpay}
+                disabled={isProceeding || !hasValidHomeAddress}
                 activeOpacity={0.85}
               >
-                {isPlacingOrder ? (
+                {isProceeding ? (
                   <ActivityIndicator color={COLORS.white} size="small" />
                 ) : (
                   <>
-                    <Text style={styles.placeOrderBtnText}>Place Order • ₹{grandTotal}</Text>
+                    <Text style={styles.placeOrderBtnText}>
+                      {hasValidHomeAddress
+                        ? `Pay via Razorpay UPI • ₹${grandTotal}`
+                        : 'Add Home Address to Continue'}
+                    </Text>
                     <ArrowRight size={16} color={COLORS.white} />
                   </>
                 )}
@@ -401,7 +586,7 @@ export const CheckoutScreen: React.FC = () => {
 
               <View style={styles.securitySealRow}>
                 <ShieldCheck size={16} color={COLORS.success} />
-                <Text style={styles.securitySealText}>256-Bit SSL Encrypted & Verified</Text>
+                <Text style={styles.securitySealText}>Secured by Razorpay 256-Bit SSL</Text>
               </View>
             </View>
           </View>
@@ -422,19 +607,21 @@ export const CheckoutScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: 'transparent',
   },
   contentWrap: {
     maxWidth: 1240,
     width: '100%',
     alignSelf: 'center',
     padding: SPACING.base,
+    paddingBottom: 60,
   },
   pageHeading: {
     fontSize: 22,
     fontWeight: '800',
     color: COLORS.navy,
     marginBottom: SPACING.lg,
+    letterSpacing: -0.4,
   },
   checkoutLayout: {
     flexDirection: 'row',
@@ -447,11 +634,22 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
   },
   checkoutCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     padding: SPACING.lg,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 16,
+    elevation: 2,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
+        } as any)
+      : {}),
   },
   cardHeaderRow: {
     flexDirection: 'row',
@@ -492,6 +690,66 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     color: COLORS.navy,
+  },
+  deliveryTypeRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 12,
+  },
+  deliveryTypeCard: {
+    flex: 1,
+    padding: 12,
+    borderRadius: RADIUS.md,
+    borderWidth: 1.5,
+    borderColor: 'rgba(11, 31, 58, 0.12)',
+    backgroundColor: '#FFFFFF',
+  },
+  deliveryTypeCardSelected: {
+    borderColor: COLORS.navy,
+    backgroundColor: '#F8FAFC',
+  },
+  deliveryTypeTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 3,
+  },
+  deliveryTypeTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: COLORS.secondaryText,
+  },
+  deliveryTypeSub: {
+    fontSize: 11,
+    color: COLORS.secondaryText,
+  },
+  homeExtraNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FFF5F0',
+    borderWidth: 1,
+    borderColor: '#FED7AA',
+    borderRadius: RADIUS.sm,
+    padding: 10,
+    marginBottom: 12,
+  },
+  homeExtraNoticeText: {
+    flex: 1,
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: '#9A3412',
+  },
+  emptyAddressBanner: {
+    padding: 12,
+    backgroundColor: '#FAFAEE',
+    borderRadius: RADIUS.sm,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  emptyAddressText: {
+    fontSize: 12,
+    color: COLORS.secondaryText,
   },
   newAddressFormBox: {
     backgroundColor: COLORS.surfaceSubtle,
@@ -677,21 +935,86 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: COLORS.secondaryText,
   },
+  codComingSoonCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    padding: SPACING.md,
+    borderRadius: RADIUS.sm,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: '#CBD5E1',
+    backgroundColor: '#F8FAFC',
+    opacity: 0.78,
+  },
+  codDisabledRadio: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F1F5F9',
+  },
+  codTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  codDisabledLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.mutedText,
+  },
+  comingSoonPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+  },
+  comingSoonPillText: {
+    fontSize: 9.5,
+    fontWeight: '800',
+    color: '#B45309',
+  },
+  codDisabledNote: {
+    fontSize: 11,
+    color: COLORS.mutedText,
+    marginTop: 2,
+  },
   sidebarCol: {
     width: 340,
   },
   summaryBox: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: 'rgba(255, 255, 255, 0.90)',
     borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     padding: SPACING.lg,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    elevation: 4,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
+        } as any)
+      : {}),
   },
   summaryHeading: {
     fontSize: 16,
     fontWeight: '800',
     color: COLORS.navy,
     marginBottom: SPACING.md,
+    letterSpacing: -0.3,
   },
   summaryItemRow: {
     flexDirection: 'row',
@@ -714,7 +1037,7 @@ const styles = StyleSheet.create({
     marginTop: SPACING.sm,
     borderTopWidth: 1.5,
     borderTopColor: COLORS.navy,
-    marginBottom: SPACING.lg,
+    marginBottom: SPACING.md,
   },
   grandTotalLabel: {
     fontSize: 14,
@@ -726,14 +1049,34 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     color: COLORS.darkOrange,
   },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FFDAD6',
+    borderWidth: 1,
+    borderColor: '#BA1A1A',
+    borderRadius: RADIUS.sm,
+    padding: 9,
+    marginBottom: SPACING.sm,
+  },
+  errorBannerText: {
+    flex: 1,
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#93000A',
+  },
   placeOrderBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: COLORS.darkOrange,
+    backgroundColor: '#072654',
     paddingVertical: 14,
-    borderRadius: RADIUS.sm,
+    borderRadius: RADIUS.md,
+  },
+  placeOrderBtnDisabled: {
+    backgroundColor: '#94A3B8',
   },
   placeOrderBtnText: {
     color: COLORS.white,
@@ -751,7 +1094,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: COLORS.secondaryText,
   },
-  // Order Items Review on Checkout
   editHintBadge: {
     fontSize: 10,
     color: COLORS.secondaryText,
@@ -778,11 +1120,12 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '800',
     color: COLORS.navy,
+    marginBottom: 4,
   },
   candidateNameBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 5,
     backgroundColor: '#FFF7ED',
     paddingHorizontal: 8,
     paddingVertical: 3,
@@ -790,43 +1133,41 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#FED7AA',
     alignSelf: 'flex-start',
-    marginVertical: 4,
+    marginBottom: 4,
   },
   candidateNameText: {
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.navy,
   },
   inlineEditBtnText: {
     fontSize: 10,
     fontWeight: '700',
     color: COLORS.darkOrange,
-    marginLeft: 4,
   },
   checkoutItemSub: {
     fontSize: 11,
     color: COLORS.secondaryText,
-    marginTop: 2,
   },
   checkoutItemCollege: {
-    fontSize: 10,
+    fontSize: 11,
     color: COLORS.mutedText,
-    marginTop: 1,
+    marginTop: 2,
   },
   itemMetaRight: {
     alignItems: 'flex-end',
-    gap: 4,
+    gap: 6,
   },
   quickEditBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: COLORS.white,
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: RADIUS.xs,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: COLORS.borderDark,
+    backgroundColor: COLORS.white,
   },
   quickEditBtnText: {
     fontSize: 11,
@@ -834,8 +1175,8 @@ const styles = StyleSheet.create({
     color: COLORS.navy,
   },
   checkoutItemQtyPrice: {
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '800',
     color: COLORS.navy,
   },
 });

@@ -1,11 +1,11 @@
 import type { ComponentType } from 'react';
+import React, { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, View, Platform } from 'react-native';
 import { BottomNavigation } from './src/components/BottomNavigation';
 import { FilterModal } from './src/components/FilterModal';
 import { Header } from './src/components/Header';
-import { COLORS } from './src/constants/theme';
-
+import { COLORS, FONTS } from './src/constants/theme';
 import { AuthOnboardingScreen } from './src/screens/AuthOnboardingScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { ProductDetailsScreen } from './src/screens/ProductDetailsScreen';
@@ -14,6 +14,7 @@ import { DocumentUploadScreen } from './src/screens/DocumentUploadScreen';
 import { VirtualBookPreviewScreen } from './src/screens/VirtualBookPreviewScreen';
 import { CartScreen } from './src/screens/CartScreen';
 import { CheckoutScreen } from './src/screens/CheckoutScreen';
+import { RazorpayPaymentScreen } from './src/screens/RazorpayPaymentScreen';
 import { OrderConfirmationScreen } from './src/screens/OrderConfirmationScreen';
 import { MyOrdersScreen } from './src/screens/MyOrdersScreen';
 import { OrderDetailsScreen } from './src/screens/OrderDetailsScreen';
@@ -36,6 +37,7 @@ const screens: Record<ScreenName, ComponentType> = {
   document_preview: VirtualBookPreviewScreen,
   cart: CartScreen,
   checkout: CheckoutScreen,
+  razorpay_payment: RazorpayPaymentScreen,
   order_confirmation: OrderConfirmationScreen,
   my_orders: MyOrdersScreen,
   order_details: OrderDetailsScreen,
@@ -58,6 +60,7 @@ const screenTitles: Record<ScreenName, string> = {
   document_preview: 'Virtual Black Book Preview',
   cart: 'Shopping Cart',
   checkout: 'Checkout',
+  razorpay_payment: 'Razorpay Online Payment',
   order_confirmation: 'Order Confirmation',
   my_orders: 'My Orders',
   order_details: 'Order Details',
@@ -77,6 +80,18 @@ export default function App() {
   const currentScreen = useAppStore((state) => state.currentScreen);
   const userProfile = useAppStore((state) => state.userProfile);
 
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      if (!document.getElementById('plus-jakarta-sans-font')) {
+        const link = document.createElement('link');
+        link.id = 'plus-jakarta-sans-font';
+        link.rel = 'stylesheet';
+        link.href = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap';
+        document.head.appendChild(link);
+      }
+    }
+  }, []);
+
   const activeScreenName: ScreenName = currentScreen;
   const Screen = screens[activeScreenName] || HomeScreen;
   const isConfirmation = activeScreenName === 'order_confirmation';
@@ -84,7 +99,7 @@ export default function App() {
 
   return (
     <View style={styles.app}>
-      <StatusBar style="auto" />
+      <StatusBar style="dark" />
       {!isConfirmation && !isOnboarding && activeScreenName !== 'home' && (
         <Header
           title={screenTitles[activeScreenName]}
@@ -106,15 +121,12 @@ const styles = StyleSheet.create({
   app: {
     flex: 1,
     minHeight: '100%',
-    backgroundColor: '#FFFDF7',
+    backgroundColor: COLORS.background,
+    fontFamily: FONTS.family,
     ...(Platform.OS === 'web' ? {
       backgroundImage: `
-        radial-gradient(at 15% 12%, #FDE68A 0px, transparent 50%),
-        radial-gradient(at 85% 15%, #FBBF24 0px, transparent 48%),
-        radial-gradient(at 50% 45%, #FED7AA 0px, transparent 55%),
-        radial-gradient(at 80% 85%, #FECDD3 0px, transparent 50%),
-        radial-gradient(at 15% 85%, #FEF3C7 0px, transparent 45%),
-        #FFFDF7
+        radial-gradient(circle at 85% 5%, rgba(236, 94, 39, 0.12), transparent 45%),
+        linear-gradient(135deg, rgba(236, 94, 39, 0.08) 0%, rgba(253, 253, 241, 0.95) 45%, #FAFAEE 100%)
       `,
       backgroundAttachment: 'fixed',
     } as any : {}),

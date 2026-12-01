@@ -243,11 +243,15 @@ export const Header: React.FC<HeaderProps> = ({
 
 const styles = StyleSheet.create({
   headerWrapper: {
-    backgroundColor: COLORS.white,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
     borderBottomWidth: 1,
-    borderBottomColor: '#FDE68A', // Soft warm harvest border
+    borderBottomColor: COLORS.border,
     zIndex: 100,
     width: '100%',
+    ...(Platform.OS === 'web' ? {
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+    } as any : {}),
   },
   mainBar: {
     paddingHorizontal: 12,
@@ -273,8 +277,8 @@ const styles = StyleSheet.create({
   backBtn: {
     width: 32,
     height: 32,
-    borderRadius: RADIUS.sm,
-    backgroundColor: '#F8FAFC',
+    borderRadius: RADIUS.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
@@ -337,11 +341,11 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderTopLeftRadius: RADIUS.sm,
-    borderBottomLeftRadius: RADIUS.sm,
+    borderColor: 'rgba(11, 31, 58, 0.12)',
+    borderTopLeftRadius: RADIUS.md,
+    borderBottomLeftRadius: RADIUS.md,
     paddingHorizontal: 10,
     height: 36,
   },
@@ -356,8 +360,8 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.darkOrange,
     height: 36,
     paddingHorizontal: 14,
-    borderTopRightRadius: RADIUS.sm,
-    borderBottomRightRadius: RADIUS.sm,
+    borderTopRightRadius: RADIUS.md,
+    borderBottomRightRadius: RADIUS.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -375,8 +379,8 @@ const styles = StyleSheet.create({
   iconActionBtn: {
     width: 34,
     height: 34,
-    borderRadius: RADIUS.sm,
-    backgroundColor: '#F8FAFC',
+    borderRadius: RADIUS.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
@@ -385,7 +389,7 @@ const styles = StyleSheet.create({
   },
   iconActionBtnActive: {
     borderColor: COLORS.darkOrange,
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#FFF5F0',
   },
   counterBadge: {
     position: 'absolute',
@@ -424,12 +428,12 @@ const styles = StyleSheet.create({
     gap: 4,
     height: 34,
     paddingHorizontal: 10,
-    borderRadius: RADIUS.sm,
+    borderRadius: RADIUS.md,
     backgroundColor: COLORS.navy,
     position: 'relative',
   },
   cartBtnActive: {
-    backgroundColor: '#1E293B',
+    backgroundColor: '#000615',
   },
   cartBtnLabel: {
     color: COLORS.white,
@@ -455,8 +459,8 @@ const styles = StyleSheet.create({
   profileBtn: {
     width: 34,
     height: 34,
-    borderRadius: RADIUS.sm,
-    backgroundColor: '#F8FAFC',
+    borderRadius: RADIUS.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
@@ -464,7 +468,7 @@ const styles = StyleSheet.create({
   },
   profileBtnActive: {
     borderColor: COLORS.navy,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: '#EEEFE3',
   },
   mobileSearchRow: {
     flexDirection: 'row',
@@ -477,10 +481,10 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.sm,
+    borderColor: 'rgba(11, 31, 58, 0.12)',
+    borderRadius: RADIUS.md,
     paddingHorizontal: 10,
     height: 34,
   },
@@ -495,7 +499,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.darkOrange,
     height: 34,
     paddingHorizontal: 12,
-    borderRadius: RADIUS.sm,
+    borderRadius: RADIUS.md,
     alignItems: 'center',
     justifyContent: 'center',
   },

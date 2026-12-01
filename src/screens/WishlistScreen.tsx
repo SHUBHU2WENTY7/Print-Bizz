@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { COLORS, SPACING, RADIUS } from '../constants/theme';
+import { COLORS, SPACING } from '../constants/theme';
 import { useAppStore } from '../store/useAppStore';
 import { BLACK_BOOK_PRODUCTS } from '../constants/products';
 import { ProductCard } from '../components/ProductCard';
@@ -67,7 +67,7 @@ export const WishlistScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: 'transparent',
   },
   contentWrap: {
     maxWidth: 1240,
@@ -100,8 +100,8 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: SPACING.md,
     paddingVertical: 8,
-    borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.surface,
+    borderRadius: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.75)',
     borderWidth: 1,
     borderColor: COLORS.border,
   },
@@ -115,17 +115,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: SPACING.xxxl * 1.5,
     paddingHorizontal: SPACING.xl,
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.lg,
+    backgroundColor: 'rgba(255, 255, 255, 0.85)',
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     marginVertical: SPACING.lg,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.05,
+    shadowRadius: 16,
+    elevation: 3,
   },
   emptyIconCircle: {
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: COLORS.surfaceSubtle,
+    backgroundColor: '#FFF5F0',
+    borderWidth: 1,
+    borderColor: '#FFDBCF',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: SPACING.base,
@@ -151,7 +158,12 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.navy,
     paddingHorizontal: SPACING.xl,
     paddingVertical: 12,
-    borderRadius: RADIUS.sm,
+    borderRadius: 8,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 3,
   },
   exploreBtnText: {
     color: COLORS.white,

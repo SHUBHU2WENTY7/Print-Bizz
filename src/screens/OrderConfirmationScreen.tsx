@@ -4,7 +4,8 @@ import {
   Text, 
   StyleSheet, 
   ScrollView, 
-  TouchableOpacity 
+  TouchableOpacity,
+  Platform 
 } from 'react-native';
 import { COLORS, SPACING, RADIUS } from '../constants/theme';
 import { useAppStore } from '../store/useAppStore';
@@ -69,12 +70,21 @@ export const OrderConfirmationScreen: React.FC = () => {
 
           <View style={styles.receiptRow}>
             <Text style={styles.receiptKey}>Payment Method</Text>
-            <Text style={styles.receiptVal}>{activeOrder.paymentMethod} (Verified)</Text>
+            <Text style={styles.receiptVal}>Razorpay • {activeOrder.paymentMethod} (Verified)</Text>
           </View>
 
           <View style={styles.receiptRow}>
-            <Text style={styles.receiptKey}>Transaction ID</Text>
-            <Text style={styles.receiptVal}>{activeOrder.transactionId}</Text>
+            <Text style={styles.receiptKey}>Razorpay Payment ID</Text>
+            <Text style={styles.receiptVal}>{activeOrder.razorpayPaymentId || activeOrder.transactionId}</Text>
+          </View>
+
+          <View style={styles.receiptRow}>
+            <Text style={styles.receiptKey}>Delivery Mode</Text>
+            <Text style={styles.receiptVal}>
+              {activeOrder.deliveryType === 'home'
+                ? 'Home Doorstep Delivery (incl. ₹79 Home Charge)'
+                : 'College Campus Delivery'}
+            </Text>
           </View>
 
           <View style={styles.receiptRow}>
@@ -138,23 +148,33 @@ export const OrderConfirmationScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: 'transparent',
   },
   contentWrap: {
     maxWidth: 720,
     width: '100%',
     alignSelf: 'center',
     padding: SPACING.base,
+    paddingBottom: 60,
   },
   successCard: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
     borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     padding: SPACING.xl,
     alignItems: 'center',
     textAlign: 'center',
     marginBottom: SPACING.lg,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.06,
+    shadowRadius: 24,
+    elevation: 4,
+    ...(Platform.OS === 'web' ? {
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+    } as any : {}),
   },
   successIconCircle: {
     width: 72,
@@ -167,10 +187,11 @@ const styles = StyleSheet.create({
   },
   successTitle: {
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '800',
     color: COLORS.navy,
     marginBottom: 6,
     textAlign: 'center',
+    letterSpacing: -0.4,
   },
   successSub: {
     fontSize: 13,
@@ -184,9 +205,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: COLORS.surfaceSubtle,
+    backgroundColor: '#EEEFE3',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: RADIUS.full,
@@ -202,18 +223,28 @@ const styles = StyleSheet.create({
     color: COLORS.navy,
   },
   receiptCard: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
     borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     padding: SPACING.xl,
     marginBottom: SPACING.lg,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.06,
+    shadowRadius: 24,
+    elevation: 3,
+    ...(Platform.OS === 'web' ? {
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+    } as any : {}),
   },
   receiptHeading: {
     fontSize: 16,
     fontWeight: '800',
     color: COLORS.navy,
     marginBottom: SPACING.md,
+    letterSpacing: -0.3,
   },
   receiptRow: {
     flexDirection: 'row',
@@ -234,7 +265,7 @@ const styles = StyleSheet.create({
   },
   receiptDivider: {
     height: 1,
-    backgroundColor: COLORS.borderLight,
+    backgroundColor: 'rgba(11, 31, 58, 0.06)',
     marginVertical: SPACING.md,
   },
   itemsHeading: {
@@ -295,19 +326,20 @@ const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: COLORS.navy,
     paddingVertical: 14,
-    borderRadius: RADIUS.sm,
+    borderRadius: RADIUS.md,
   },
   trackOrderBtnText: {
     color: COLORS.white,
     fontSize: 14,
     fontWeight: '800',
+    letterSpacing: 0.2,
   },
   continueShoppingBtn: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: 'rgba(255, 255, 255, 0.65)',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.12)',
     paddingVertical: 12,
-    borderRadius: RADIUS.sm,
+    borderRadius: RADIUS.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -331,7 +363,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.navy,
     paddingHorizontal: 20,
     paddingVertical: 10,
-    borderRadius: RADIUS.sm,
+    borderRadius: RADIUS.md,
   },
   primaryBtnText: {
     color: COLORS.white,

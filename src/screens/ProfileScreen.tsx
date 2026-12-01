@@ -6,7 +6,8 @@ import {
   ScrollView, 
   TouchableOpacity, 
   TextInput,
-  Image 
+  Image,
+  Platform 
 } from 'react-native';
 import { COLORS, SPACING, RADIUS } from '../constants/theme';
 import { useAppStore } from '../store/useAppStore';
@@ -152,7 +153,18 @@ export const ProfileScreen: React.FC = () => {
               {userProfile.rollNumber ? (
                 <View style={styles.infoRow}>
                   <MapPin size={14} color={COLORS.secondaryText} />
-                  <Text style={styles.infoText}>Roll No: {userProfile.rollNumber} • {userProfile.city || 'Campus'}, {userProfile.state || 'India'}</Text>
+                  <Text style={styles.infoText}>
+                    Seat No: {userProfile.rollNumber}
+                    {userProfile.year ? ` • ${userProfile.year}` : ''}
+                    {userProfile.semester ? ` • ${userProfile.semester}` : ''}
+                    {` • ${userProfile.city || 'Campus'}, ${userProfile.state || 'India'}`}
+                  </Text>
+                </View>
+              ) : null}
+              {userProfile.googleEmail ? (
+                <View style={styles.infoRow}>
+                  <Mail size={14} color={COLORS.oceanBlue} />
+                  <Text style={styles.infoText}>Google Connected: {userProfile.googleEmail}</Text>
                 </View>
               ) : null}
             </View>
@@ -220,10 +232,19 @@ export const ProfileScreen: React.FC = () => {
               phone: '',
               state: '',
               city: '',
+              pincode: '',
               college: '',
               collegeAddress: '',
               university: '',
               rollNumber: '',
+              seatNumber: '',
+              year: '',
+              semester: '',
+              authProvider: undefined,
+              googleEmail: '',
+              googleAvatar: null,
+              termsAccepted: false,
+              termsAcceptedAt: '',
               idCardFront: null,
               idCardBack: null,
               isRegistered: false,
@@ -242,19 +263,21 @@ export const ProfileScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: 'transparent',
   },
   contentWrap: {
     maxWidth: 760,
     width: '100%',
     alignSelf: 'center',
     padding: SPACING.base,
+    paddingBottom: 60,
   },
   pageTitle: {
     fontSize: 22,
     fontWeight: '800',
     color: COLORS.navy,
     marginBottom: SPACING.lg,
+    letterSpacing: -0.4,
   },
   toastBox: {
     flexDirection: 'row',
@@ -262,7 +285,7 @@ const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: '#F0FDF4',
     padding: SPACING.sm + 2,
-    borderRadius: RADIUS.xs,
+    borderRadius: RADIUS.md,
     borderWidth: 1,
     borderColor: '#DCFCE7',
     marginBottom: SPACING.md,
@@ -273,12 +296,21 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   profileCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     padding: SPACING.lg,
     marginBottom: SPACING.lg,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 16,
+    elevation: 2,
+    ...(Platform.OS === 'web' ? {
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+    } as any : {}),
   },
   profileHeader: {
     flexDirection: 'row',
@@ -288,17 +320,18 @@ const styles = StyleSheet.create({
   avatar: {
     width: 52,
     height: 52,
-    borderRadius: 26,
-    backgroundColor: '#E0F2FE',
+    borderRadius: RADIUS.md,
+    backgroundColor: '#EEEFE3',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
-    borderColor: COLORS.oceanBlue,
+    borderColor: COLORS.navy,
   },
   userName: {
     fontSize: 17,
     fontWeight: '800',
     color: COLORS.navy,
+    letterSpacing: -0.3,
   },
   userCollege: {
     fontSize: 12,
@@ -311,9 +344,10 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: RADIUS.xs,
+    borderRadius: RADIUS.md,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.12)',
+    backgroundColor: 'rgba(255, 255, 255, 0.65)',
   },
   editBtnText: {
     fontSize: 12,
@@ -325,7 +359,7 @@ const styles = StyleSheet.create({
     marginTop: SPACING.md,
     paddingTop: SPACING.md,
     borderTopWidth: 1,
-    borderTopColor: COLORS.borderLight,
+    borderTopColor: 'rgba(11, 31, 58, 0.06)',
   },
   infoRow: {
     flexDirection: 'row',
@@ -340,7 +374,7 @@ const styles = StyleSheet.create({
     marginTop: SPACING.md,
     paddingTop: SPACING.md,
     borderTopWidth: 1,
-    borderTopColor: COLORS.borderLight,
+    borderTopColor: 'rgba(11, 31, 58, 0.06)',
     gap: SPACING.sm,
   },
   inputWrap: {
@@ -353,16 +387,17 @@ const styles = StyleSheet.create({
   },
   input: {
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.xs,
+    borderColor: 'rgba(11, 31, 58, 0.14)',
+    borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.sm,
     paddingVertical: 7,
     fontSize: 13,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
   },
   saveBtn: {
     backgroundColor: COLORS.navy,
     paddingVertical: 10,
-    borderRadius: RADIUS.xs,
+    borderRadius: RADIUS.md,
     alignItems: 'center',
     marginTop: 4,
   },
@@ -372,12 +407,21 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   menuCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     padding: SPACING.md,
     marginBottom: SPACING.lg,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 16,
+    elevation: 2,
+    ...(Platform.OS === 'web' ? {
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+    } as any : {}),
   },
   menuHeading: {
     fontSize: 14,
@@ -385,6 +429,7 @@ const styles = StyleSheet.create({
     color: COLORS.navy,
     marginBottom: SPACING.sm,
     paddingHorizontal: 6,
+    letterSpacing: -0.2,
   },
   menuItem: {
     flexDirection: 'row',
@@ -393,13 +438,13 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 6,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderLight,
+    borderBottomColor: 'rgba(11, 31, 58, 0.06)',
   },
   menuIconWrap: {
     width: 36,
     height: 36,
-    borderRadius: RADIUS.xs,
-    backgroundColor: COLORS.surfaceSubtle,
+    borderRadius: RADIUS.md,
+    backgroundColor: '#EEEFE3',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -419,13 +464,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     paddingVertical: 12,
-    borderRadius: RADIUS.sm,
+    borderRadius: RADIUS.md,
     borderWidth: 1,
-    borderColor: '#FECACA',
-    backgroundColor: '#FEF2F2',
+    borderColor: '#FFDAD6',
+    backgroundColor: '#FFDAD6',
   },
   logoutBtnText: {
-    color: COLORS.error,
+    color: '#BA1A1A',
     fontSize: 13,
     fontWeight: '700',
   },

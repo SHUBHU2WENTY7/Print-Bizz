@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
 import { BlackBookProduct } from '../types';
 import { COLORS, SPACING, RADIUS } from '../constants/theme';
 import { useAppStore } from '../store/useAppStore';
@@ -144,22 +144,26 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.85)',
+    borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     overflow: 'hidden',
-    shadowColor: COLORS.shadowColor,
-    shadowOffset: { width: 0, height: 2 },
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
+    shadowRadius: 16,
+    elevation: 3,
     flex: 1,
     minWidth: 230,
     maxWidth: 320,
     margin: SPACING.xs,
     display: 'flex',
     flexDirection: 'column',
+    ...(Platform.OS === 'web' ? {
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+    } as any : {}),
   },
   cardHorizontal: {
     flexDirection: 'row',
@@ -192,7 +196,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.darkOrange,
     paddingHorizontal: 7,
     paddingVertical: 3,
-    borderRadius: RADIUS.xs,
+    borderRadius: RADIUS.full,
   },
   discountBadgeText: {
     color: COLORS.white,
@@ -204,7 +208,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.navy,
     paddingHorizontal: 7,
     paddingVertical: 3,
-    borderRadius: RADIUS.xs,
+    borderRadius: RADIUS.full,
   },
   promoBadgeText: {
     color: COLORS.white,
@@ -221,15 +225,18 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.92)',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.12,
-    shadowRadius: 3,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
     elevation: 2,
     zIndex: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(11, 31, 58, 0.06)',
   },
   wishlistBtnActive: {
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#FFF5F0',
+    borderColor: 'rgba(236, 94, 39, 0.2)',
   },
   infoContainer: {
     padding: SPACING.md,
@@ -249,25 +256,25 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.mutedText,
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 0.8,
   },
   ratingBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: '#FEF3C7',
-    paddingHorizontal: 5,
+    backgroundColor: '#EEEFE3',
+    paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: RADIUS.xs,
+    borderRadius: RADIUS.full,
   },
   ratingText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#92400E',
+    color: '#0B1F3A',
   },
   reviewCount: {
     fontSize: 10,
-    color: '#B45309',
+    color: COLORS.secondaryText,
     fontWeight: '500',
   },
   title: {
@@ -276,18 +283,19 @@ const styles = StyleSheet.create({
     color: COLORS.navy,
     lineHeight: 20,
     marginBottom: 4,
+    letterSpacing: -0.3,
   },
   description: {
     fontSize: 12,
     color: COLORS.secondaryText,
-    lineHeight: 17,
+    lineHeight: 18,
     marginBottom: SPACING.sm,
   },
   pricingSection: {
     marginVertical: SPACING.xs,
     paddingTop: SPACING.xs,
     borderTopWidth: 1,
-    borderTopColor: COLORS.borderLight,
+    borderTopColor: 'rgba(11, 31, 58, 0.06)',
   },
   priceRow: {
     flexDirection: 'row',
@@ -301,7 +309,7 @@ const styles = StyleSheet.create({
   },
   priceValue: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '800',
     color: COLORS.navy,
   },
   originalPrice: {
@@ -330,17 +338,17 @@ const styles = StyleSheet.create({
   detailsBtn: {
     flex: 1,
     paddingVertical: 8,
-    borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.65)',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.12)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   detailsBtnText: {
     fontSize: 12,
     fontWeight: '600',
-    color: COLORS.secondaryText,
+    color: COLORS.navy,
   },
   customizeBtn: {
     flex: 1.3,
@@ -349,7 +357,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 4,
     paddingVertical: 8,
-    borderRadius: RADIUS.sm,
+    borderRadius: RADIUS.md,
     backgroundColor: COLORS.navy,
     borderWidth: 1,
     borderColor: COLORS.navy,

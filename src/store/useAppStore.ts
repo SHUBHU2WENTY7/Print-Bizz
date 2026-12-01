@@ -12,7 +12,7 @@ import {
   UserProfile
 } from '../types';
 import { BLACK_BOOK_PRODUCTS, INITIAL_CUSTOMIZATION } from '../constants/products';
-import { calculatePrice } from '../services/pricingService';
+import { calculatePrice, HOME_DELIVERY_EXTRA_CHARGE } from '../services/pricingService';
 import { api, INITIAL_TRACKING_STAGES } from '../services/apiService';
 
 export type ScreenName = 
@@ -25,6 +25,7 @@ export type ScreenName =
   | 'document_preview'
   | 'cart'
   | 'checkout'
+  | 'razorpay_payment'
   | 'order_confirmation'
   | 'my_orders'
   | 'order_details'
@@ -35,6 +36,19 @@ export type ScreenName =
   | 'my_documents'
   | 'support'
   | 'search';
+
+export interface PendingCheckoutData {
+  paymentMethod: Order['paymentMethod'];
+  deliveryType: 'campus' | 'home';
+  deliverySpeed: 'standard' | 'express';
+  deliveryInstructions: string;
+  subtotal: number;
+  baseDeliveryFee: number;
+  homeDeliveryCharge: number;
+  deliveryFee: number;
+  gstTax: number;
+  grandTotal: number;
+}
 
 interface AppStore {
   // Navigation
@@ -88,9 +102,20 @@ interface AppStore {
   orders: Order[];
   activeOrder: Order | null;
   selectedOrder: Order | null;
+  pendingCheckout: PendingCheckoutData | null;
+  setPendingCheckout: (data: PendingCheckoutData | null) => void;
   setActiveOrder: (order: Order | null) => void;
   selectOrder: (orderId: string) => void;
-  placeOrder: (paymentMethod: Order['paymentMethod'], deliveryInstructions?: string) => Promise<Order>;
+  placeOrder: (
+    paymentMethod: Order['paymentMethod'],
+    deliveryInstructions?: string,
+    options?: {
+      deliveryType?: 'campus' | 'home';
+      deliverySpeed?: 'standard' | 'express';
+      razorpayPaymentId?: string;
+      razorpayOrderId?: string;
+    }
+  ) => Promise<Order>;
 
   // Filter Modal & Filters
   isFilterModalVisible: boolean;
@@ -439,6 +464,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
   orders: [],
   activeOrder: null,
   selectedOrder: null,
+  pendingCheckout: null,
+  setPendingCheckout: (data) => set({ pendingCheckout: data }),
   setActiveOrder: (order) => set({ activeOrder: order }),
   selectOrder: (orderId) => {
     const found = get().orders.find((o) => o.id === orderId || o.orderNumber === orderId);
@@ -450,9 +477,29 @@ export const useAppStore = create<AppStore>((set, get) => ({
       }));
     }
   },
-  placeOrder: async (paymentMethod, deliveryInstructions) => {
+  placeOrder: async (paymentMethod, deliveryInstructions, options) => {
     const state = get();
-    const address = state.addresses.find((a) => a.id === state.selectedAddressId) || state.addresses[0];
+    const rzpPayId = options?.razorpayPaymentId?.trim();
+    if (!rzpPayId) {
+      throw new Error('Order cannot be completed without a verified Razorpay payment ID.');
+    }
+
+    const selectedAddr = state.addresses.find((a) => a.id === state.selectedAddressId);
+    const deliveryType =
+      options?.deliveryType ||
+      (selectedAddr?.label?.toLowerCase().includes('home') ? 'home' : 'campus');
+
+    const address =
+      deliveryType === 'home'
+        ? state.addresses.find((a) => a.id === state.selectedAddressId && a.label.toLowerCase().includes('home')) ||
+          state.addresses.find((a) => a.label.toLowerCase().includes('home'))
+        : selectedAddr || state.addresses[0];
+
+    if (deliveryType === 'home' && !address) {
+      throw new Error('A saved Home address is required for Home Delivery.');
+    }
+
+    const deliverySpeed = options?.deliverySpeed || 'standard';
     
     let aggSubtotal = 0;
     let aggGst = 0;
@@ -462,12 +509,27 @@ export const useAppStore = create<AppStore>((set, get) => ({
       aggGst += item.pricing.gstTax;
     });
 
-    const aggDelivery = aggSubtotal >= 699 ? 0 : 49;
+    const baseDelivery = deliverySpeed === 'express' ? 99 : (aggSubtotal >= 699 ? 0 : 49);
+    const homeDeliveryCharge = deliveryType === 'home' ? HOME_DELIVERY_EXTRA_CHARGE : 0;
+    const aggDelivery = baseDelivery + homeDeliveryCharge;
     const aggTotal = aggSubtotal + aggDelivery + aggGst;
 
     const orderNum = 'PB-2026-' + Math.floor(10000 + Math.random() * 90000);
     const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-    const estDelivery = new Date(Date.now() + 4 * 24 * 60 * 60 * 1000).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ' (Estimated Delivery)';
+    const estDelivery = new Date(Date.now() + (deliverySpeed === 'express' ? 2 : 4) * 24 * 60 * 60 * 1000).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ' (Estimated Delivery)';
+    const rzpOrderId = options?.razorpayOrderId;
+
+    const fallbackAddress: CustomerAddress = address || {
+      id: 'addr_default_' + Date.now(),
+      label: deliveryType === 'home' ? 'Home' : 'College Campus',
+      recipientName: state.userProfile.name || 'Student',
+      phone: state.userProfile.phone || '',
+      line1: state.userProfile.college || 'Campus Address',
+      area: state.userProfile.collegeAddress || state.userProfile.city || '',
+      city: state.userProfile.city || 'Mumbai',
+      pincode: state.userProfile.pincode || '400019',
+      isDefault: true,
+    };
 
     const newOrder: Order = {
       id: 'order_' + Date.now(),
@@ -478,8 +540,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
       customerPhone: state.userProfile.phone,
       customerEmail: state.userProfile.email,
       address: {
-        ...address,
-        instructions: deliveryInstructions || address?.instructions,
+        ...fallbackAddress,
+        instructions: deliveryInstructions || fallbackAddress.instructions,
       },
       items: [...state.cart],
       pricing: {
@@ -492,13 +554,17 @@ export const useAppStore = create<AppStore>((set, get) => ({
         copies: state.cartTotalCount(),
         subtotal: aggSubtotal,
         deliveryFee: aggDelivery,
+        homeDeliveryCharge,
         gstTax: aggGst,
         total: aggTotal,
         discount: 0,
       },
+      deliveryType,
       paymentMethod,
       paymentStatus: 'PAID',
-      transactionId: `TXN-RZP-${Math.floor(10000000 + Math.random() * 90000000)}`,
+      transactionId: rzpPayId,
+      razorpayPaymentId: rzpPayId,
+      razorpayOrderId: rzpOrderId,
       orderStatus: 'Processing',
       barcodeToken: api.generateOrderVerificationToken(orderNum),
       stages: INITIAL_TRACKING_STAGES,
@@ -508,6 +574,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
       orders: [newOrder, ...s.orders],
       activeOrder: newOrder,
       selectedOrder: newOrder,
+      pendingCheckout: null,
       cart: [],
       currentScreen: 'order_confirmation',
       screenHistory: [...s.screenHistory, 'order_confirmation'],
@@ -564,10 +631,19 @@ export const useAppStore = create<AppStore>((set, get) => ({
     phone: '',
     state: '',
     city: '',
+    pincode: '',
     college: '',
     collegeAddress: '',
     university: '',
     rollNumber: '',
+    seatNumber: '',
+    year: '',
+    semester: '',
+    authProvider: undefined,
+    googleEmail: '',
+    googleAvatar: null,
+    termsAccepted: false,
+    termsAcceptedAt: '',
     idCardFront: null,
     idCardBack: null,
     isRegistered: false,
@@ -582,14 +658,14 @@ export const useAppStore = create<AppStore>((set, get) => ({
         line1: profile.college,
         area: profile.collegeAddress || profile.city,
         city: profile.city,
-        pincode: '400019',
+        pincode: profile.pincode || '400019',
         isDefault: true,
         instructions: 'Deliver to Department Security or Student Reception Desk',
       };
 
       const updatedAddresses = [
         campusAddress,
-        ...state.addresses.map((a) => ({ ...a, isDefault: false })),
+        ...state.addresses.filter((a) => a.label !== 'College Campus').map((a) => ({ ...a, isDefault: false })),
       ];
 
       const updatedCover = {
@@ -597,7 +673,11 @@ export const useAppStore = create<AppStore>((set, get) => ({
         studentName: profile.name,
         collegeName: profile.college,
         university: profile.university,
-        rollNumber: profile.rollNumber,
+        rollNumber: profile.rollNumber || profile.seatNumber || '',
+        academicYear: profile.year || state.customization.cover.academicYear,
+        semester: profile.semester || state.customization.cover.semester,
+        coverColor: 'Classic Midnight Black' as const,
+        embossingFoil: 'Gold Foil' as const,
       };
 
       return {

@@ -29,8 +29,8 @@ export const BLACK_BOOK_PRODUCTS: BlackBookProduct[] = [
       compliance: 'Accredited Capstone & MBA Format',
     },
     features: [
-      'Handcrafted leatherette rexine texture in midnight black or royal navy',
-      'Dual-side spine and front cover deep heated gold foil embossing',
+      'Handcrafted leatherette rexine texture in classic midnight black',
+      'Dual-side spine and front cover deep heated 24K gold foil embossing',
       'Polished brass protective corner tabs on all 4 corners',
       'Integrated satin ribbon bookmark & CD/DVD sleeve pocket',
       'Matte thermal lamination on approval certificates',
@@ -55,6 +55,7 @@ export const INITIAL_CUSTOMIZATION = {
     projectTitle: '',
     degreeBranch: '',
     academicYear: '2025-2026',
+    semester: '',
     rollNumber: '',
     guideName: '',
     spineText: '',

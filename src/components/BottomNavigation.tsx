@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
 import { COLORS, SPACING, RADIUS } from '../constants/theme';
 import { useAppStore, ScreenName } from '../store/useAppStore';
 import { 
@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   },
   navBar: {
     flexDirection: 'row',
-    backgroundColor: COLORS.white,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
     borderRadius: RADIUS.full,
     paddingVertical: SPACING.xs + 2,
     paddingHorizontal: SPACING.md,
@@ -112,12 +112,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: COLORS.border,
-    shadowColor: COLORS.shadowColor,
-    shadowOffset: { width: 0, height: 4 },
+    borderColor: 'rgba(11, 31, 58, 0.08)',
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.08,
-    shadowRadius: 12,
+    shadowRadius: 24,
     elevation: 8,
+    ...(Platform.OS === 'web' ? {
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+    } as any : {}),
   },
   tabButton: {
     alignItems: 'center',
@@ -133,7 +137,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.md,
   },
   activeIconContainer: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#EEEFE3',
   },
   tabLabel: {
     fontSize: 11,

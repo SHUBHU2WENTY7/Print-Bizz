@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { 
   View, 
   Text, 
@@ -30,11 +30,10 @@ import {
   Lock,
   MapPin,
   ExternalLink,
-  Search,
   Building2,
   Sparkles
 } from 'lucide-react-native';
-import { COLLEGES_DATA, CollegeItem } from '../constants/indianEducationData';
+import { GoogleMapCollegePicker, MapPickedCollege } from '../components/GoogleMapCollegePicker';
 
 export const CustomizeScreen: React.FC = () => {
   const { 
@@ -55,8 +54,6 @@ export const CustomizeScreen: React.FC = () => {
   const [currentStep, setCurrentStep] = useState<number>(1);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState<boolean>(false);
-  const [collegeSearch, setCollegeSearch] = useState<string>('');
-  const [showCollegePicker, setShowCollegePicker] = useState<boolean>(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -69,7 +66,9 @@ export const CustomizeScreen: React.FC = () => {
           studentName: userProfile.name,
           collegeName: userProfile.college,
           university: userProfile.university,
-          rollNumber: userProfile.rollNumber,
+          rollNumber: userProfile.rollNumber || userProfile.seatNumber || '',
+          academicYear: userProfile.year || prev.cover.academicYear,
+          semester: userProfile.semester || prev.cover.semester,
         },
       }));
     }
@@ -137,37 +136,25 @@ export const CustomizeScreen: React.FC = () => {
     }
   };
 
-  const handleSelectCollege = (col: CollegeItem) => {
-    updateCustomization((prev) => ({
-      cover: {
-        ...prev.cover,
-        collegeName: col.name,
-        university: col.university || prev.cover.university,
-      },
-    }));
-    setShowCollegePicker(false);
-    setCollegeSearch('');
-  };
+  const handleMapCollegeSelected = useCallback(
+    (loc: MapPickedCollege) => {
+      updateCustomization((prev) => ({
+        cover: {
+          ...prev.cover,
+          collegeName: loc.name,
+          university: loc.university || prev.cover.university,
+        },
+      }));
+    },
+    [updateCustomization]
+  );
 
   const handleOpenGoogleMapsSearch = (query?: string) => {
-    const q = query || customization.cover.collegeName || collegeSearch;
+    const q = query || customization.cover.collegeName;
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q || 'college university')}`, '_blank');
     }
   };
-
-  const filteredColleges = COLLEGES_DATA.filter((c) => {
-    if (!collegeSearch.trim()) return true;
-    const term = collegeSearch.toLowerCase();
-    return (
-      c.name.toLowerCase().includes(term) ||
-      c.shortName.toLowerCase().includes(term) ||
-      c.city.toLowerCase().includes(term) ||
-      c.state.toLowerCase().includes(term) ||
-      c.university.toLowerCase().includes(term) ||
-      c.address.toLowerCase().includes(term)
-    );
-  }).slice(0, 15);
 
   const handleCoverTextChange = (field: keyof typeof customization.cover, val: string) => {
     updateCustomization({
@@ -541,173 +528,75 @@ export const CustomizeScreen: React.FC = () => {
                   </View>
                 </View>
 
-                {/* Cover Color & Foil Swatches (Default Black & Gold) */}
+                {/* Cover Color & Foil Swatches (Strictly Black & Gold Only) */}
                 <View style={styles.swatchesRow}>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.fieldSectionLabel}>Cover Color</Text>
                     <View style={styles.swatchGroup}>
-                      {[
-                        { name: 'Classic Midnight Black', color: '#111827' },
-                        { name: 'Royal Navy Blue', color: '#0C1B33' },
-                        { name: 'Deep Maroon', color: '#581845' },
-                        { name: 'Dark Emerald', color: '#064E3B' },
-                      ].map((col) => {
-                        const isSelected = (customization.cover.coverColor || 'Classic Midnight Black') === col.name;
-                        return (
-                          <TouchableOpacity
-                            key={col.name}
-                            style={[
-                              styles.colorCircle,
-                              { backgroundColor: col.color },
-                              isSelected && styles.colorCircleActive,
-                            ]}
-                            onPress={() => handleCoverTextChange('coverColor', col.name as any)}
-                          >
-                            {isSelected && <Check size={12} color="#FFFFFF" strokeWidth={3} />}
-                          </TouchableOpacity>
-                        );
-                      })}
+                      <TouchableOpacity
+                        style={[
+                          styles.colorCircle,
+                          { backgroundColor: '#111827' },
+                          styles.colorCircleActive,
+                        ]}
+                        onPress={() => handleCoverTextChange('coverColor', 'Classic Midnight Black')}
+                        activeOpacity={0.9}
+                      >
+                        <Check size={12} color="#FFFFFF" strokeWidth={3} />
+                      </TouchableOpacity>
                     </View>
                     <Text style={styles.swatchSelectedLabel}>
-                      {customization.cover.coverColor || 'Classic Midnight Black'} (Default)
+                      Classic Midnight Black (Standard Rexine)
                     </Text>
                   </View>
 
                   <View style={{ flex: 1 }}>
                     <Text style={styles.fieldSectionLabel}>Embossing Foil</Text>
                     <View style={styles.swatchGroup}>
-                      {[
-                        { name: 'Gold Foil', color: '#D4AF37' },
-                        { name: 'Silver Foil', color: '#E2E8F0' },
-                        { name: 'Rose Gold', color: '#B76E79' },
-                      ].map((foil) => {
-                        const isSelected = (customization.cover.embossingFoil || 'Gold Foil') === foil.name;
-                        return (
-                          <TouchableOpacity
-                            key={foil.name}
-                            style={[
-                              styles.foilBadge,
-                              isSelected && styles.foilBadgeActive,
-                            ]}
-                            onPress={() => handleCoverTextChange('embossingFoil', foil.name as any)}
-                          >
-                            <View style={[styles.foilMiniDot, { backgroundColor: foil.color }]} />
-                            <Text style={[styles.foilBadgeText, isSelected && styles.foilBadgeTextActive]}>
-                              {foil.name}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
+                      <TouchableOpacity
+                        style={[
+                          styles.foilBadge,
+                          styles.foilBadgeActive,
+                        ]}
+                        onPress={() => handleCoverTextChange('embossingFoil', 'Gold Foil')}
+                        activeOpacity={0.9}
+                      >
+                        <View style={[styles.foilMiniDot, { backgroundColor: '#D4AF37' }]} />
+                        <Text style={[styles.foilBadgeText, styles.foilBadgeTextActive]}>
+                          Gold Foil
+                        </Text>
+                      </TouchableOpacity>
                     </View>
                     <Text style={styles.swatchSelectedLabel}>
-                      {customization.cover.embossingFoil || 'Gold Foil'} (Default)
+                      Gold Foil (24K Hot-Stamped Standard)
                     </Text>
                   </View>
                 </View>
 
-                {/* College Selection: Officially from Google Maps & Google Listed */}
+                {/* College Selection: Interactive Map Search & Pin Drop */}
                 <View style={styles.collegeSectionBox}>
                   <View style={styles.collegeSectionHeader}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                       <MapPin size={16} color={COLORS.oceanBlue} />
-                      <Text style={styles.fieldSectionLabelNoMargin}>Choose College (Google Maps Listed & Official)</Text>
+                      <Text style={styles.fieldSectionLabelNoMargin}>Locate & Search College on Map</Text>
                     </View>
                     <TouchableOpacity 
                       onPress={() => handleOpenGoogleMapsSearch()}
                       style={styles.googleMapsExternalBtn}
                     >
-                      <Text style={styles.googleMapsExternalText}>Search on Google Maps</Text>
+                      <Text style={styles.googleMapsExternalText}>Open in Google Maps</Text>
                       <ExternalLink size={12} color={COLORS.oceanBlue} />
                     </TouchableOpacity>
                   </View>
 
                   <Text style={styles.collegePickerSubtext}>
-                    Search officially accredited universities and engineering/management colleges listed on Google Maps.
+                    Search inside the map or drop a pin on any college campus—including non-famous or local institutes—to auto-fill your cover details.
                   </Text>
 
-                  {/* College Search Input */}
-                  <View style={styles.collegeSearchInputWrap}>
-                    <Search size={16} color="#94A3B8" style={{ marginLeft: 12, marginRight: 8 }} />
-                    <TextInput
-                      style={styles.collegeSearchInput}
-                      placeholder="Type college name, city, or university (e.g. VJTI, SPIT, IIT, Pune)"
-                      value={collegeSearch}
-                      onChangeText={(val) => {
-                        setCollegeSearch(val);
-                        setShowCollegePicker(true);
-                      }}
-                      onFocus={() => setShowCollegePicker(true)}
-                    />
-                    {collegeSearch.length > 0 && (
-                      <TouchableOpacity 
-                        onPress={() => setCollegeSearch('')}
-                        style={{ padding: 8 }}
-                      >
-                        <Text style={{ fontSize: 13, color: '#94A3B8', fontWeight: '700' }}>✕</Text>
-                      </TouchableOpacity>
-                    )}
-                  </View>
-
-                  {/* Autocomplete / Dropdown of Google Maps Listed Colleges */}
-                  {showCollegePicker && (
-                    <View style={styles.collegeDropdownContainer}>
-                      <View style={styles.dropdownHeaderRow}>
-                        <Text style={styles.dropdownHeaderTitle}>
-                          {collegeSearch ? `Matching Google Listed Colleges (${filteredColleges.length})` : 'Popular Google Maps Listed Institutes'}
-                        </Text>
-                        <TouchableOpacity onPress={() => setShowCollegePicker(false)}>
-                          <Text style={styles.dropdownCloseBtn}>Close</Text>
-                        </TouchableOpacity>
-                      </View>
-
-                      <ScrollView 
-                        style={styles.collegeDropdownScroll} 
-                        nestedScrollEnabled={true}
-                        keyboardShouldPersistTaps="handled"
-                      >
-                        {filteredColleges.map((col) => (
-                          <TouchableOpacity
-                            key={col.id}
-                            style={styles.collegeOptionItem}
-                            onPress={() => handleSelectCollege(col)}
-                          >
-                            <View style={{ flex: 1 }}>
-                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                                <Text style={styles.collegeOptionName}>{col.name}</Text>
-                                <View style={styles.googleMapsVerifiedBadge}>
-                                  <Text style={styles.googleMapsVerifiedText}>📍 Google Maps</Text>
-                                </View>
-                              </View>
-                              <Text style={styles.collegeOptionUniv}>Affiliated to {col.university}</Text>
-                              <Text style={styles.collegeOptionAddress}>{col.address}, {col.city}, {col.state}</Text>
-                            </View>
-                            <TouchableOpacity
-                              onPress={() => handleOpenGoogleMapsSearch(`${col.name} ${col.city}`)}
-                              style={styles.itemMapsPinBtn}
-                              accessibilityLabel="View College on Google Maps"
-                            >
-                              <MapPin size={14} color={COLORS.oceanBlue} />
-                            </TouchableOpacity>
-                          </TouchableOpacity>
-                        ))}
-
-                        {collegeSearch.trim().length > 0 && (
-                          <TouchableOpacity
-                            style={styles.customCollegeAddBtn}
-                            onPress={() => {
-                              handleCoverTextChange('collegeName', collegeSearch.trim());
-                              setShowCollegePicker(false);
-                            }}
-                          >
-                            <Building2 size={15} color={COLORS.darkOrange} />
-                            <Text style={styles.customCollegeAddText}>
-                              {`Use "${collegeSearch.trim()}" as listed College Name`}
-                            </Text>
-                          </TouchableOpacity>
-                        )}
-                      </ScrollView>
-                    </View>
-                  )}
+                  <GoogleMapCollegePicker
+                    onSelectLocation={handleMapCollegeSelected}
+                    initialCollegeName={customization.cover.collegeName}
+                  />
 
                   {/* Selected College Card Confirmation */}
                   {customization.cover.collegeName ? (
@@ -775,7 +664,7 @@ export const CustomizeScreen: React.FC = () => {
                   </View>
 
                   <View style={styles.inputWrapHalf}>
-                    <Text style={styles.inputLabel}>Roll Number / Seat No.</Text>
+                    <Text style={styles.inputLabel}>Seat Number / Roll No.</Text>
                     <TextInput
                       style={styles.textInput}
                       value={customization.cover.rollNumber}
@@ -800,7 +689,17 @@ export const CustomizeScreen: React.FC = () => {
                       style={styles.textInput}
                       value={customization.cover.academicYear}
                       onChangeText={(val) => handleCoverTextChange('academicYear', val)}
-                      placeholder="2025-2026"
+                      placeholder="e.g. Final Year / 2025-2026"
+                    />
+                  </View>
+
+                  <View style={styles.inputWrapHalf}>
+                    <Text style={styles.inputLabel}>Semester</Text>
+                    <TextInput
+                      style={styles.textInput}
+                      value={customization.cover.semester || ''}
+                      onChangeText={(val) => handleCoverTextChange('semester', val)}
+                      placeholder="e.g. Sem 8"
                     />
                   </View>
 
@@ -1171,13 +1070,17 @@ export const CustomizeScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: 'transparent',
   },
   stepperContainer: {
-    backgroundColor: COLORS.white,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    borderBottomColor: 'rgba(11, 31, 58, 0.08)',
     paddingVertical: SPACING.sm,
+    ...(Platform.OS === 'web' ? {
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+    } as any : {}),
   },
   stepperScroll: {
     flexDirection: 'row',
@@ -1193,21 +1096,21 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: RADIUS.sm,
+    borderRadius: RADIUS.md,
   },
   stepItemCurrent: {
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#FFF5F0',
   },
   stepItemCompleted: {},
   stepBadge: {
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: COLORS.surfaceSubtle,
+    backgroundColor: '#EEEFE3',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.1)',
   },
   stepBadgeCurrent: {
     backgroundColor: COLORS.darkOrange,
@@ -1249,18 +1152,28 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: SPACING.lg,
+    paddingBottom: 60,
   },
   configurationArea: {
     flex: 1,
     minWidth: 320,
   },
   stepCard: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
     borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     padding: SPACING.lg,
     marginBottom: SPACING.lg,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.06,
+    shadowRadius: 24,
+    elevation: 3,
+    ...(Platform.OS === 'web' ? {
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+    } as any : {}),
   },
   stepHeader: {
     marginBottom: SPACING.lg,
@@ -1270,6 +1183,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: COLORS.navy,
     marginBottom: 4,
+    letterSpacing: -0.3,
   },
   stepSubtext: {
     fontSize: 13,
@@ -1285,18 +1199,18 @@ const styles = StyleSheet.create({
     padding: SPACING.md,
     borderRadius: RADIUS.md,
     borderWidth: 1.5,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface,
+    borderColor: 'rgba(11, 31, 58, 0.1)',
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     gap: SPACING.md,
   },
   productOptionCardSelected: {
     borderColor: COLORS.navy,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#EEEFE3',
   },
   prodThumb: {
     width: 64,
     height: 64,
-    borderRadius: RADIUS.sm,
+    borderRadius: RADIUS.md,
   },
   prodInfo: {
     flex: 1,
@@ -1814,21 +1728,26 @@ const styles = StyleSheet.create({
     width: 320,
   },
   priceSummaryCard: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: 'rgba(255, 255, 255, 0.90)',
     borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     padding: SPACING.lg,
-    shadowColor: COLORS.shadowColor,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 3,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    elevation: 4,
+    ...(Platform.OS === 'web' ? {
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+    } as any : {}),
   },
   priceSummaryTitle: {
     fontSize: 16,
     fontWeight: '800',
     color: COLORS.navy,
+    letterSpacing: -0.3,
   },
   priceSummarySub: {
     fontSize: 11,
@@ -1855,7 +1774,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderTopWidth: 1,
     borderBottomWidth: 1,
-    borderColor: COLORS.borderLight,
+    borderColor: 'rgba(11, 31, 58, 0.06)',
     marginVertical: 6,
   },
   unitPriceKey: {
@@ -1888,9 +1807,9 @@ const styles = StyleSheet.create({
     color: COLORS.darkOrange,
   },
   sidebarAddToCartBtn: {
-    backgroundColor: COLORS.darkOrange,
+    backgroundColor: COLORS.navy,
     paddingVertical: 12,
-    borderRadius: RADIUS.sm,
+    borderRadius: RADIUS.md,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: SPACING.lg,
@@ -1905,11 +1824,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: COLORS.surface,
+    backgroundColor: 'rgba(255, 255, 255, 0.65)',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.12)',
     paddingVertical: 10,
-    borderRadius: RADIUS.sm,
+    borderRadius: RADIUS.md,
     marginTop: SPACING.xs,
   },
   sidebarPreviewBtnText: {
@@ -2011,27 +1930,32 @@ const styles = StyleSheet.create({
   },
   // Image 6 Upload UI Styles
   image6UploadContainer: {
-    backgroundColor: '#0F131A',
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
     borderRadius: RADIUS.lg,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     marginBottom: SPACING.md,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 16,
+    elevation: 2,
   },
   image6DashedBox: {
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: '#334155',
+    borderColor: 'rgba(11, 31, 58, 0.18)',
     borderRadius: RADIUS.md,
     paddingVertical: 32,
     paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'transparent',
+    backgroundColor: '#EEEFE3',
   },
   image6DashedBoxActive: {
     borderColor: COLORS.darkOrange,
-    backgroundColor: 'rgba(234, 88, 12, 0.05)',
+    backgroundColor: '#FFF5F0',
   },
   layeredIconWrap: {
     width: 44,
@@ -2047,8 +1971,8 @@ const styles = StyleSheet.create({
     height: 28,
     borderRadius: 8,
     borderWidth: 1.5,
-    borderColor: '#475569',
-    backgroundColor: '#1E293B',
+    borderColor: 'rgba(11, 31, 58, 0.15)',
+    backgroundColor: '#E3E3D8',
     transform: [{ rotate: '-8deg' }],
   },
   layeredIconFront: {
@@ -2056,22 +1980,22 @@ const styles = StyleSheet.create({
     height: 28,
     borderRadius: 8,
     borderWidth: 1.5,
-    borderColor: '#64748B',
-    backgroundColor: '#0F172A',
+    borderColor: 'rgba(11, 31, 58, 0.2)',
+    backgroundColor: COLORS.white,
     alignItems: 'center',
     justifyContent: 'center',
   },
   image6UploadTitle: {
     fontSize: 15,
-    fontWeight: '700',
-    color: '#FFFFFF',
+    fontWeight: '800',
+    color: COLORS.navy,
     marginBottom: 4,
     textAlign: 'center',
   },
   image6UploadSub: {
     fontSize: 12,
     fontWeight: '500',
-    color: '#94A3B8',
+    color: COLORS.secondaryText,
     marginBottom: 14,
     textAlign: 'center',
   },
@@ -2079,17 +2003,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#1E293B',
-    borderWidth: 1,
-    borderColor: '#334155',
+    backgroundColor: COLORS.navy,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderRadius: RADIUS.full,
+    borderRadius: RADIUS.md,
   },
   image6BrowseBtnText: {
-    color: '#FFFFFF',
+    color: COLORS.white,
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   image6UploadingIndicator: {
     flexDirection: 'row',
@@ -2098,12 +2020,12 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   image6UploadingText: {
-    color: '#F59E0B',
+    color: COLORS.darkOrange,
     fontSize: 11,
     fontWeight: '600',
   },
   image6ErrorText: {
-    color: '#EF4444',
+    color: COLORS.error,
     fontSize: 12,
     marginTop: 8,
   },
@@ -2111,10 +2033,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#161E2E',
+    backgroundColor: '#EEEFE3',
     borderWidth: 1,
-    borderColor: '#1E293B',
-    borderRadius: RADIUS.sm,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
+    borderRadius: RADIUS.md,
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginTop: 14,
@@ -2128,19 +2050,19 @@ const styles = StyleSheet.create({
   image6FileIconWrap: {
     width: 34,
     height: 34,
-    borderRadius: 6,
-    backgroundColor: '#1E293B',
+    borderRadius: RADIUS.sm,
+    backgroundColor: COLORS.white,
     alignItems: 'center',
     justifyContent: 'center',
   },
   image6FileName: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#F1F5F9',
+    color: COLORS.navy,
   },
   image6FileMeta: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: COLORS.secondaryText,
     marginTop: 2,
   },
   image6RightWrap: {
@@ -2149,15 +2071,15 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   image6ReadyBadge: {
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: RADIUS.full,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: 'rgba(11, 31, 58, 0.1)',
   },
   image6ReadyBadgeText: {
-    color: '#94A3B8',
+    color: COLORS.navy,
     fontSize: 11,
     fontWeight: '700',
   },

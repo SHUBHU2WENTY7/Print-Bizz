@@ -5,7 +5,8 @@ import {
   StyleSheet, 
   ScrollView, 
   TouchableOpacity, 
-  Image 
+  Image,
+  Platform 
 } from 'react-native';
 import { COLORS, SPACING, RADIUS } from '../constants/theme';
 import { useAppStore } from '../store/useAppStore';
@@ -223,13 +224,14 @@ export const OrderDetailsScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: 'transparent',
   },
   contentWrap: {
     maxWidth: 880,
     width: '100%',
     alignSelf: 'center',
     padding: SPACING.base,
+    paddingBottom: 60,
   },
   topBar: {
     flexDirection: 'row',
@@ -248,13 +250,15 @@ const styles = StyleSheet.create({
     color: COLORS.navy,
   },
   orderStatusPill: {
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEEFE3',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
   },
   orderStatusPillText: {
-    color: '#0369A1',
+    color: COLORS.navy,
     fontSize: 11,
     fontWeight: '800',
   },
@@ -266,7 +270,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#BBF7D0',
     padding: SPACING.md,
-    borderRadius: RADIUS.sm,
+    borderRadius: RADIUS.md,
     marginBottom: SPACING.md,
   },
   toastText: {
@@ -275,10 +279,10 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   headerCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     padding: SPACING.lg,
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -286,11 +290,21 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: SPACING.md,
     marginBottom: SPACING.lg,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 16,
+    elevation: 2,
+    ...(Platform.OS === 'web' ? {
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+    } as any : {}),
   },
   orderHeading: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '800',
     color: COLORS.navy,
+    letterSpacing: -0.3,
   },
   orderSub: {
     fontSize: 12,
@@ -307,10 +321,10 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: RADIUS.xs,
-    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.65)',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.12)',
   },
   invoiceBtnText: {
     fontSize: 12,
@@ -323,7 +337,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: RADIUS.xs,
+    borderRadius: RADIUS.md,
     backgroundColor: COLORS.navy,
   },
   reorderBtnText: {
@@ -332,12 +346,21 @@ const styles = StyleSheet.create({
     color: COLORS.white,
   },
   timelineCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     padding: SPACING.lg,
     marginBottom: SPACING.lg,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 16,
+    elevation: 2,
+    ...(Platform.OS === 'web' ? {
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+    } as any : {}),
   },
   sectionHeading: {
     fontSize: 15,
@@ -430,12 +453,21 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   cardSection: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     padding: SPACING.lg,
     marginBottom: SPACING.lg,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 16,
+    elevation: 2,
+    ...(Platform.OS === 'web' ? {
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+    } as any : {}),
   },
   defaultItemRow: {
     flexDirection: 'row',
@@ -456,14 +488,14 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
     marginTop: SPACING.md,
     borderTopWidth: 1,
-    borderTopColor: COLORS.borderLight,
+    borderTopColor: 'rgba(11, 31, 58, 0.06)',
     paddingTop: SPACING.md,
   },
   itemImg: {
     width: 50,
     height: 64,
     borderRadius: RADIUS.xs,
-    backgroundColor: COLORS.surfaceSubtle,
+    backgroundColor: '#EEEFE3',
   },
   itemName: {
     fontSize: 13,
@@ -477,7 +509,7 @@ const styles = StyleSheet.create({
   },
   itemDocName: {
     fontSize: 11,
-    color: COLORS.oceanBlue,
+    color: COLORS.darkOrange,
     marginTop: 2,
   },
   itemCopies: {
@@ -499,11 +531,20 @@ const styles = StyleSheet.create({
   detailBox: {
     flex: 1,
     minWidth: 280,
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     padding: SPACING.lg,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 16,
+    elevation: 2,
+    ...(Platform.OS === 'web' ? {
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+    } as any : {}),
   },
   boxTitle: {
     fontSize: 14,

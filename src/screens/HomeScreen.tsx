@@ -5,7 +5,6 @@ import {
   StyleSheet, 
   ScrollView, 
   TouchableOpacity,
-  TextInput,
   Image,
   Animated,
   Easing,
@@ -17,14 +16,11 @@ import { useAppStore } from '../store/useAppStore';
 import { 
   BookOpen, 
   ChevronDown, 
-  Search, 
-  Mic, 
   Heart, 
   Zap, 
   Award, 
   Sparkles, 
   ArrowRight, 
-  SlidersHorizontal,
   MapPin,
   User,
   GraduationCap,
@@ -40,14 +36,11 @@ export const HomeScreen: React.FC = () => {
     navigateTo, 
     selectProduct, 
     userProfile, 
-    setSearchQuery,
     wishlist,
     toggleWishlist 
   } = useAppStore();
 
   const [activeCategory, setActiveCategory] = useState<'blackbooks' | 'express' | 'thesis'>('blackbooks');
-  const [activeFilter, setActiveFilter] = useState<string>('all');
-  const [localSearch, setLocalSearch] = useState('');
 
   // Smooth Marquee Animation setup
   const [marqueeAnim] = useState(() => new Animated.Value(0));
@@ -57,15 +50,8 @@ export const HomeScreen: React.FC = () => {
     navigateTo('customize');
   };
 
-  const handleSearchSubmit = () => {
-    if (localSearch.trim()) {
-      setSearchQuery(localSearch.trim());
-      navigateTo('home');
-    }
-  };
-
-  const collegeDisplay = userProfile.college || (userProfile.city ? `${userProfile.city}, ${userProfile.state}` : 'Select Campus & College');
-  const addressDisplay = userProfile.collegeAddress || 'Choose your delivery campus or college address';
+  const collegeDisplay = userProfile.college || (userProfile.city ? `${userProfile.city}, ${userProfile.state}` : 'Sign In & Locate College');
+  const addressDisplay = userProfile.collegeAddress || 'Google / OTP login • Auto-fetch your college address';
 
   // Quick category services - Spiral removed, Express & Thesis marked COMING SOON
   const categories = [
@@ -104,16 +90,6 @@ export const HomeScreen: React.FC = () => {
     anim.start();
     return () => anim.stop();
   }, [marqueeAnim]);
-
-  // Premium Feature Pills for Executive Deluxe Edition
-  const filterPills = [
-    { id: 'all', label: 'PREMIUM EXECUTIVE DELUX' },
-    { id: 'rexine', label: 'LEATHERETTE REXINE' },
-    { id: 'gold', label: '24K GOLD FOIL' },
-    { id: 'brass', label: 'BRASS CORNER GUARDS' },
-    { id: 'packaging', label: 'PLASTIC COVERED DELIVERY' },
-    { id: 'bond', label: '100 GSM ROYAL BOND' },
-  ];
 
   // Only Premium Executive Delux Black Book is featured
   const displayedProducts = BLACK_BOOK_PRODUCTS;
@@ -218,39 +194,6 @@ export const HomeScreen: React.FC = () => {
         </View>
       )}
 
-      {/* ================= 3. ATTRACTIVE SWIGGY STYLE SEARCH BAR ================= */}
-      <View style={styles.searchBarWrap}>
-        <View style={styles.searchBar}>
-          <Search size={18} color={COLORS.secondaryText} style={{ marginRight: 8 }} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search 'Executive Deluxe', 'Gold Foil', 'Rexine'..."
-            placeholderTextColor={COLORS.mutedText}
-            value={localSearch}
-            onChangeText={setLocalSearch}
-            onSubmitEditing={handleSearchSubmit}
-            returnKeyType="search"
-          />
-          <TouchableOpacity 
-            style={styles.micButton}
-            onPress={handleSearchSubmit}
-            activeOpacity={0.7}
-          >
-            <Mic size={18} color={COLORS.darkOrange} />
-          </TouchableOpacity>
-        </View>
-
-        {/* Quick Customize Action Button */}
-        <TouchableOpacity 
-          style={styles.quickFilterToggle}
-          onPress={() => handleStartCustomizing('deluxe-black-book')}
-          activeOpacity={0.85}
-        >
-          <SlidersHorizontal size={14} color={COLORS.navy} />
-          <Text style={styles.quickFilterToggleText}>CUSTOMIZE</Text>
-        </TouchableOpacity>
-      </View>
-
       {/* ================= 4. PROMOTIONAL HERO BANNER ================= */}
       <View style={styles.heroPromoCard}>
         <View style={styles.promoDecorativeCircleLeft}>
@@ -284,7 +227,8 @@ export const HomeScreen: React.FC = () => {
         </View>
       </View>
 
-      {/* ================= 5. QUICK DEAL TILES (SMOOTH HORIZONTAL MARQUEE) ================= */}
+      {/* =====
+      =========== 5. QUICK DEAL TILES (SMOOTH HORIZONTAL MARQUEE) ================= */}
       <View style={styles.marqueeSection}>
         <View style={styles.marqueeHeaderRow}>
           <Text style={styles.marqueeSectionTitle}>Exclusive Delivery & Packaging Perks</Text>
@@ -315,25 +259,6 @@ export const HomeScreen: React.FC = () => {
           </Animated.View>
         </View>
       </View>
-
-      {/* ================= 6. FEATURE HIGHLIGHT PILLS ================= */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterPillsRow}>
-        {filterPills.map((pill) => {
-          const isSelected = activeFilter === pill.id;
-          return (
-            <TouchableOpacity
-              key={pill.id}
-              style={[styles.filterPill, isSelected && styles.filterPillActive]}
-              onPress={() => setActiveFilter(pill.id)}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.filterPillText, isSelected && styles.filterPillTextActive]}>
-                {pill.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
 
       {/* ================= 7. PRODUCT CARD: ONLY PREMIUM EXECUTIVE DELUX BLACK BOOK ================= */}
       <View style={styles.productsSection}>
@@ -423,7 +348,7 @@ export const HomeScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0F172A', // Deep modern midnight slate background like Swiggy dark theme
+    backgroundColor: 'transparent',
   },
   contentWrap: {
     paddingBottom: 60,
@@ -450,37 +375,38 @@ const styles = StyleSheet.create({
   locationTitleText: {
     fontSize: 16,
     fontWeight: '800',
-    color: COLORS.white,
+    color: COLORS.navy,
     maxWidth: 240,
+    letterSpacing: -0.3,
   },
   locationSubText: {
     fontSize: 11.5,
-    color: '#94A3B8',
+    color: COLORS.secondaryText,
     marginTop: 2,
     maxWidth: 280,
   },
   profileAvatarBtn: {
     width: 38,
     height: 38,
-    borderRadius: 19,
+    borderRadius: RADIUS.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarCircleGuest: {
     width: 38,
     height: 38,
-    borderRadius: 19,
-    backgroundColor: '#1E293B',
+    borderRadius: RADIUS.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: 'rgba(11, 31, 58, 0.1)',
   },
   avatarCircleRegistered: {
     width: 38,
     height: 38,
-    borderRadius: 19,
-    backgroundColor: COLORS.darkOrange,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.navy,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -501,46 +427,56 @@ const styles = StyleSheet.create({
   },
   categoryCard: {
     flex: 1,
-    backgroundColor: '#1E293B',
-    borderRadius: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.85)',
+    borderRadius: RADIUS.lg,
     paddingVertical: 12,
     paddingHorizontal: 4,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: 'rgba(11, 31, 58, 0.08)',
     position: 'relative',
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 16,
+    elevation: 2,
+    ...(Platform.OS === 'web' ? {
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+    } as any : {}),
   },
   categoryCardActive: {
-    backgroundColor: COLORS.white,
-    borderColor: COLORS.white,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 5,
+    backgroundColor: COLORS.navy,
+    borderColor: COLORS.navy,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 18,
+    elevation: 4,
   },
   categoryIconWrap: {
     width: 40,
     height: 40,
-    borderRadius: 12,
+    borderRadius: RADIUS.md,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: '#EEEFE3',
   },
   categoryIconWrapActive: {
-    backgroundColor: COLORS.navy,
+    backgroundColor: COLORS.darkOrange,
   },
   catBadge: {
     position: 'absolute',
     top: 6,
     right: 4,
-    backgroundColor: 'rgba(234, 88, 12, 0.2)',
+    backgroundColor: '#FFDBCF',
     paddingHorizontal: 5,
     paddingVertical: 1.5,
-    borderRadius: 6,
+    borderRadius: RADIUS.full,
   },
   catBadgeComingSoon: {
-    backgroundColor: 'rgba(245, 158, 11, 0.2)',
+    backgroundColor: '#EEEFE3',
   },
   catBadgeActive: {
     backgroundColor: COLORS.darkOrange,
@@ -548,10 +484,10 @@ const styles = StyleSheet.create({
   catBadgeText: {
     fontSize: 7.5,
     fontWeight: '800',
-    color: '#FB923C',
+    color: '#822700',
   },
   catBadgeTextComingSoon: {
-    color: '#FBBF24',
+    color: COLORS.mutedText,
   },
   catBadgeTextActive: {
     color: COLORS.white,
@@ -559,116 +495,77 @@ const styles = StyleSheet.create({
   comingSoonBanner: {
     marginHorizontal: 16,
     marginTop: 10,
-    backgroundColor: '#1E293B',
-    borderRadius: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.90)',
+    borderRadius: RADIUS.lg,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#F59E0B',
+    borderColor: 'rgba(11, 31, 58, 0.1)',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 2,
   },
   comingSoonTitle: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#FBBF24',
+    color: COLORS.navy,
   },
   comingSoonSubtitle: {
     fontSize: 10.5,
-    color: '#94A3B8',
+    color: COLORS.secondaryText,
     marginTop: 2,
     lineHeight: 14,
   },
   comingSoonActionBtn: {
-    backgroundColor: '#F59E0B',
+    backgroundColor: COLORS.navy,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 8,
+    borderRadius: RADIUS.md,
   },
   comingSoonActionText: {
-    color: COLORS.navy,
+    color: COLORS.white,
     fontSize: 10,
     fontWeight: '800',
   },
   categoryLabel: {
     fontSize: 9.5,
     fontWeight: '800',
-    color: '#E2E8F0',
+    color: COLORS.navy,
     marginTop: 6,
     textAlign: 'center',
     letterSpacing: 0.3,
   },
   categoryLabelActive: {
-    color: COLORS.navy,
-  },
-
-  /* 3. Search Bar */
-  searchBarWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    marginTop: 14,
-    gap: 10,
-  },
-  searchBar: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.white,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    height: 48,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-    elevation: 3,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 13.5,
-    color: COLORS.navy,
-    paddingVertical: 0,
-    height: '100%',
-  },
-  micButton: {
-    padding: 6,
-  },
-  quickFilterToggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: COLORS.white,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    height: 48,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-    elevation: 3,
-  },
-  quickFilterToggleText: {
-    fontSize: 10.5,
-    fontWeight: '800',
-    color: COLORS.navy,
-    letterSpacing: 0.5,
+    color: COLORS.white,
   },
 
   /* 4. Promotional Hero Banner */
   heroPromoCard: {
     marginHorizontal: 16,
     marginTop: 16,
-    borderRadius: 20,
-    backgroundColor: '#1E293B',
+    borderRadius: RADIUS.xl,
+    backgroundColor: 'rgba(255, 255, 255, 0.90)',
     padding: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: 'rgba(212, 163, 115, 0.4)',
     overflow: 'hidden',
     position: 'relative',
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    elevation: 4,
+    ...(Platform.OS === 'web' ? {
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+    } as any : {}),
   },
   promoDecorativeCircleLeft: {
     width: 60,
@@ -676,7 +573,7 @@ const styles = StyleSheet.create({
     borderRadius: 30,
     overflow: 'hidden',
     borderWidth: 2,
-    borderColor: '#F59E0B',
+    borderColor: '#D4A373',
   },
   promoDecorativeCircleRight: {
     width: 60,
@@ -684,7 +581,7 @@ const styles = StyleSheet.create({
     borderRadius: 30,
     overflow: 'hidden',
     borderWidth: 2,
-    borderColor: '#38BDF8',
+    borderColor: '#EC5E27',
   },
   promoBookThumb: {
     width: '100%',
@@ -703,31 +600,32 @@ const styles = StyleSheet.create({
   promoTagName: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#FBBF24',
+    color: COLORS.darkOrange,
     letterSpacing: 0.5,
   },
   promoBigOffer: {
     fontSize: 14,
     fontWeight: '900',
-    color: COLORS.white,
+    color: COLORS.navy,
     textAlign: 'center',
     marginVertical: 4,
+    letterSpacing: -0.3,
   },
   promoOrderNowBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#FBBF24',
+    backgroundColor: COLORS.navy,
     paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: RADIUS.full,
+    paddingVertical: 7,
+    borderRadius: RADIUS.md,
     marginTop: 4,
   },
   promoOrderNowText: {
     fontSize: 11,
-    fontWeight: '900',
-    color: COLORS.navy,
-    letterSpacing: 0.5,
+    fontWeight: '800',
+    color: COLORS.white,
+    letterSpacing: 0.4,
   },
 
   /* 5. Deal Tiles & Marquee */
@@ -744,13 +642,13 @@ const styles = StyleSheet.create({
   marqueeSectionTitle: {
     fontSize: 12.5,
     fontWeight: '800',
-    color: '#CBD5E1',
+    color: COLORS.navy,
     letterSpacing: 0.3,
   },
   marqueeLiveIndicator: {
     fontSize: 9.5,
     fontWeight: '800',
-    color: '#10B981',
+    color: '#16A34A',
     letterSpacing: 0.5,
   },
   marqueeContainer: {
@@ -764,11 +662,20 @@ const styles = StyleSheet.create({
   },
   dealTileCard: {
     width: 152,
-    backgroundColor: '#1E293B',
-    borderRadius: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    borderRadius: RADIUS.lg,
     padding: 11,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: 'rgba(11, 31, 58, 0.08)',
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 2,
+    ...(Platform.OS === 'web' ? {
+      backdropFilter: 'blur(12px)',
+      WebkitBackdropFilter: 'blur(12px)',
+    } as any : {}),
   },
   dealTileTopRow: {
     flexDirection: 'row',
@@ -778,55 +685,26 @@ const styles = StyleSheet.create({
   dealTileHeading: {
     fontSize: 11.5,
     fontWeight: '800',
-    color: COLORS.white,
+    color: COLORS.navy,
     flex: 1,
     marginRight: 4,
   },
   dealTileSub: {
     fontSize: 9.5,
-    color: '#94A3B8',
+    color: COLORS.secondaryText,
     marginTop: 2,
   },
   dealTileTag: {
     marginTop: 8,
     paddingVertical: 3,
     paddingHorizontal: 6,
-    borderRadius: 6,
+    borderRadius: RADIUS.full,
     alignSelf: 'flex-start',
   },
   dealTileTagText: {
     fontSize: 8.5,
     fontWeight: '800',
     letterSpacing: 0.5,
-  },
-
-  /* 6. Filter Pills */
-  filterPillsRow: {
-    paddingHorizontal: 16,
-    marginTop: 16,
-    gap: 8,
-  },
-  filterPill: {
-    backgroundColor: '#1E293B',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: RADIUS.full,
-    borderWidth: 1,
-    borderColor: '#334155',
-  },
-  filterPillActive: {
-    backgroundColor: COLORS.white,
-    borderColor: COLORS.white,
-  },
-  filterPillText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#94A3B8',
-    letterSpacing: 0.4,
-  },
-  filterPillTextActive: {
-    color: COLORS.navy,
-    fontWeight: '800',
   },
 
   /* 7. Product Cards */
@@ -843,45 +721,55 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 17,
     fontWeight: '800',
-    color: COLORS.white,
+    color: COLORS.navy,
+    letterSpacing: -0.4,
   },
   sectionSubtitle: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: COLORS.secondaryText,
     marginTop: 2,
   },
   accreditedBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+    backgroundColor: '#EEEFE3',
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 6,
+    borderRadius: RADIUS.full,
     borderWidth: 1,
-    borderColor: 'rgba(245, 158, 11, 0.3)',
+    borderColor: 'rgba(11, 31, 58, 0.1)',
   },
   accreditedBadgeText: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#FBBF24',
+    color: COLORS.navy,
     letterSpacing: 0.4,
   },
   productsGrid: {
     gap: 16,
   },
   productCard: {
-    backgroundColor: '#1E293B',
-    borderRadius: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    borderRadius: RADIUS.lg,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: 'rgba(11, 31, 58, 0.08)',
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.06,
+    shadowRadius: 24,
+    elevation: 3,
+    ...(Platform.OS === 'web' ? {
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+    } as any : {}),
   },
   imageWrap: {
     width: '100%',
     height: 170,
     position: 'relative',
-    backgroundColor: '#0F172A',
+    backgroundColor: '#EEEFE3',
   },
   productImage: {
     width: '100%',
@@ -894,21 +782,28 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: 'rgba(11, 31, 58, 0.06)',
   },
   discountRibbon: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: 'rgba(15, 23, 42, 0.88)',
+    backgroundColor: 'rgba(11, 31, 58, 0.90)',
     paddingHorizontal: 12,
     paddingVertical: 5,
   },
   discountRibbonText: {
-    color: '#38BDF8',
+    color: '#D6E3FF',
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 0.5,
@@ -919,7 +814,8 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 15,
     fontWeight: '800',
-    color: COLORS.white,
+    color: COLORS.navy,
+    letterSpacing: -0.3,
   },
   cardPriceRow: {
     flexDirection: 'row',
@@ -930,11 +826,11 @@ const styles = StyleSheet.create({
   cardPrice: {
     fontSize: 16,
     fontWeight: '900',
-    color: COLORS.white,
+    color: COLORS.navy,
   },
   cardOriginalPrice: {
     fontSize: 13,
-    color: '#94A3B8',
+    color: COLORS.mutedText,
     textDecorationLine: 'line-through',
   },
   ratingRow: {
@@ -950,7 +846,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#16A34A',
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 6,
+    borderRadius: RADIUS.full,
   },
   ratingPillText: {
     fontSize: 11,
@@ -959,12 +855,12 @@ const styles = StyleSheet.create({
   },
   turnaroundText: {
     fontSize: 11.5,
-    color: '#94A3B8',
+    color: COLORS.secondaryText,
     fontWeight: '600',
   },
   specsCategoryText: {
     fontSize: 11,
-    color: '#64748B',
+    color: COLORS.secondaryText,
     marginTop: 4,
   },
   customizeCardBtn: {
@@ -972,9 +868,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: COLORS.darkOrange,
+    backgroundColor: COLORS.navy,
     paddingVertical: 10,
-    borderRadius: 10,
+    borderRadius: RADIUS.md,
     marginTop: 12,
   },
   customizeCardBtnText: {

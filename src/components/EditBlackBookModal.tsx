@@ -8,7 +8,7 @@ import {
   TextInput, 
   ScrollView
 } from 'react-native';
-import { COLORS, SPACING, RADIUS } from '../constants/theme';
+import { COLORS, SPACING } from '../constants/theme';
 import { CartItem, CustomizationState } from '../types';
 import { 
   X, 
@@ -44,7 +44,7 @@ const EditBlackBookForm: React.FC<EditBlackBookFormProps> = ({
   const [academicYear, setAcademicYear] = useState(item.customization.cover.academicYear);
   const [guideName, setGuideName] = useState(item.customization.cover.guideName || '');
   const [copies, setCopies] = useState(item.customization.copies || 1);
-  const [embossingFoil, setEmbossingFoil] = useState(item.customization.cover.embossingFoil);
+  const [embossingFoil] = useState<'Gold Foil'>('Gold Foil');
   const [paperGSM, setPaperGSM] = useState(item.customization.paperGSM);
 
   const handleSave = () => {
@@ -169,25 +169,15 @@ const EditBlackBookForm: React.FC<EditBlackBookFormProps> = ({
             />
           </View>
 
-          {/* Foil Stamping Options */}
+          {/* Foil Stamping Options (Gold Foil Only) */}
           <Text style={styles.sectionHeader}>Foil Stamping Color</Text>
           <View style={styles.optionsRow}>
-            {[
-              { name: 'Gold Foil', color: '#D4AF37' },
-              { name: 'Silver Foil', color: '#CBD5E1' },
-              { name: 'Rose Gold', color: '#B76E79' },
-            ].map((f) => (
-              <TouchableOpacity
-                key={f.name}
-                style={[styles.foilChoicePill, embossingFoil === f.name && styles.foilChoicePillActive]}
-                onPress={() => setEmbossingFoil(f.name as any)}
-              >
-                <View style={[styles.foilDot, { backgroundColor: f.color }]} />
-                <Text style={[styles.foilChoiceText, embossingFoil === f.name && styles.foilChoiceTextActive]}>
-                  {f.name}
-                </Text>
-              </TouchableOpacity>
-            ))}
+            <View style={[styles.foilChoicePill, styles.foilChoicePillActive]}>
+              <View style={[styles.foilDot, { backgroundColor: '#D4AF37' }]} />
+              <Text style={[styles.foilChoiceText, styles.foilChoiceTextActive]}>
+                Gold Foil (Standard 24K)
+              </Text>
+            </View>
           </View>
 
           {/* Paper GSM Options */}
@@ -282,24 +272,26 @@ export const EditBlackBookModal: React.FC<EditBlackBookModalProps> = ({
 const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.65)',
+    backgroundColor: 'rgba(11, 31, 58, 0.45)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: SPACING.base,
     zIndex: 9999,
   },
   modalContainer: {
-    backgroundColor: COLORS.white,
-    borderRadius: RADIUS.lg,
+    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    borderRadius: 24,
     width: '100%',
     maxWidth: 540,
     maxHeight: '90%',
-    shadowColor: '#000',
+    shadowColor: COLORS.navy,
     shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.2,
     shadowRadius: 24,
     elevation: 20,
     overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
   },
   modalHeader: {
     flexDirection: 'row',
@@ -308,8 +300,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.md,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-    backgroundColor: COLORS.surfaceSubtle,
+    borderBottomColor: 'rgba(11, 31, 58, 0.08)',
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
   },
   headerTitleRow: {
     flexDirection: 'row',
@@ -319,8 +311,8 @@ const styles = StyleSheet.create({
   editIconBadge: {
     width: 32,
     height: 32,
-    borderRadius: RADIUS.xs,
-    backgroundColor: '#EEF2F6',
+    borderRadius: 8,
+    backgroundColor: '#FFF5F0',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -336,12 +328,12 @@ const styles = StyleSheet.create({
   closeBtn: {
     width: 32,
     height: 32,
-    borderRadius: RADIUS.xs,
-    backgroundColor: COLORS.white,
+    borderRadius: 8,
+    backgroundColor: '#EEEFE3',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
   },
   formScroll: {
     padding: SPACING.lg,
@@ -369,12 +361,12 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   textInput: {
-    backgroundColor: COLORS.surfaceSubtle,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.xs,
+    borderColor: 'rgba(11, 31, 58, 0.14)',
+    borderRadius: 8,
     paddingHorizontal: SPACING.sm,
-    paddingVertical: 8,
+    paddingVertical: 9,
     fontSize: 13,
     color: COLORS.primaryText,
   },
@@ -393,15 +385,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: RADIUS.xs,
-    backgroundColor: COLORS.surfaceSubtle,
+    paddingVertical: 8,
+    borderRadius: 8,
+    backgroundColor: '#EEEFE3',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
   },
   foilChoicePillActive: {
-    backgroundColor: '#F0F9FF',
-    borderColor: COLORS.navy,
+    backgroundColor: '#FFF5F0',
+    borderColor: '#EC5E27',
   },
   foilDot: {
     width: 12,
@@ -421,19 +413,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#EEEFE3',
     padding: 10,
-    borderRadius: RADIUS.sm,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.08)',
   },
   counterBtn: {
     width: 36,
     height: 36,
-    borderRadius: RADIUS.xs,
+    borderRadius: 8,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(11, 31, 58, 0.14)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -462,13 +454,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.md,
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-    backgroundColor: COLORS.surfaceSubtle,
+    borderTopColor: 'rgba(11, 31, 58, 0.08)',
+    backgroundColor: 'rgba(255, 255, 255, 0.96)',
   },
   cancelBtn: {
     paddingHorizontal: 16,
-    paddingVertical: 9,
-    borderRadius: RADIUS.xs,
+    paddingVertical: 10,
+    borderRadius: 8,
+    backgroundColor: '#EEEFE3',
   },
   cancelBtnText: {
     fontSize: 13,
@@ -479,10 +472,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: COLORS.darkOrange,
+    backgroundColor: COLORS.navy,
     paddingHorizontal: 18,
-    paddingVertical: 9,
-    borderRadius: RADIUS.xs,
+    paddingVertical: 10,
+    borderRadius: 8,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 2,
   },
   saveBtnText: {
     color: COLORS.white,

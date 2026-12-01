@@ -7,9 +7,12 @@ import { BLACK_BOOK_PRODUCTS } from '../constants/products';
  * Configurable pricing engine for customer frontend.
  * Designed to seamlessly connect to backend /api/v1/pricing endpoint.
  */
+export const HOME_DELIVERY_EXTRA_CHARGE = 79;
+
 export const calculatePrice = (
   customization: CustomizationState,
-  pageCountOverride?: number
+  pageCountOverride?: number,
+  deliveryType: 'campus' | 'home' = 'campus'
 ): PriceBreakdown => {
   const product = BLACK_BOOK_PRODUCTS.find((p) => p.id === customization.productId) || BLACK_BOOK_PRODUCTS[0];
   const pages = pageCountOverride ?? (customization.document?.pageCount || product.basePagesIncluded);
@@ -62,8 +65,10 @@ export const calculatePrice = (
   const discountedSubtotal = rawSubtotal - discount;
 
   // Delivery fee from Thane distribution hub to Mumbai addresses
-  // Free delivery for orders above ₹699
-  const deliveryFee = discountedSubtotal >= 699 ? 0 : 49;
+  // Free campus delivery for orders above ₹699; extra charges apply for Home Delivery
+  const baseDeliveryFee = discountedSubtotal >= 699 ? 0 : 49;
+  const homeDeliveryCharge = deliveryType === 'home' ? HOME_DELIVERY_EXTRA_CHARGE : 0;
+  const deliveryFee = baseDeliveryFee + homeDeliveryCharge;
 
   // GST 12% on print production
   const gstTax = Math.round(discountedSubtotal * 0.12);
@@ -80,6 +85,7 @@ export const calculatePrice = (
     copies,
     subtotal: discountedSubtotal,
     deliveryFee,
+    homeDeliveryCharge,
     gstTax,
     total,
     discount,
