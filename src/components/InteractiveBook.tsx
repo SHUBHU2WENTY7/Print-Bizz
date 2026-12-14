@@ -229,7 +229,9 @@ export const InteractiveBook: React.FC<InteractiveBookProps> = ({
   }, []);
 
   const restartBook = useCallback((e?: any) => {
+    e?.preventDefault?.();
     e?.stopPropagation?.();
+    setIsOpen(true);
     setCurrentPageIndex(-1);
   }, []);
 
@@ -511,6 +513,7 @@ export const InteractiveBook: React.FC<InteractiveBookProps> = ({
                 height: '100%',
                 zIndex: 0,
                 transformStyle: 'preserve-3d',
+                pointerEvents: 'none',
               }}
             >
               {pages.map((page, index) => {
@@ -532,6 +535,7 @@ export const InteractiveBook: React.FC<InteractiveBookProps> = ({
                       transform: `rotateY(${isFlipped ? -180 : 0}deg)`,
                       zIndex: isFlipped ? index + 1 : pages.length - index,
                       transition: `transform 0.6s ${PAGE_EASING}`,
+                      pointerEvents: 'auto',
                     }}
                   >
                     {/* Front Face (Right Side) */}
@@ -694,8 +698,9 @@ export const InteractiveBook: React.FC<InteractiveBookProps> = ({
                   borderRadius: '2px 8px 8px 2px',
                   boxShadow: '0 20px 25px -5px rgba(0,0,0,0.15)',
                   border: '1px solid #e5e5e5',
-                  transform: 'translateZ(-1px)',
-                  zIndex: -1,
+                  transform: currentPageIndex >= pages.length - 1 ? 'translateZ(0.5px)' : 'translateZ(-1px)',
+                  zIndex: currentPageIndex >= pages.length - 1 ? pages.length + 2 : -1,
+                  pointerEvents: isOpen && currentPageIndex >= pages.length - 1 ? 'auto' : 'none',
                 }}
               >
                 <div
@@ -708,29 +713,35 @@ export const InteractiveBook: React.FC<InteractiveBookProps> = ({
                     alignItems: 'center',
                     justifyContent: 'center',
                     textAlign: 'center',
+                    pointerEvents: 'auto',
                   }}
                 >
                   <p style={{ fontFamily: 'Georgia, serif', color: '#737373', fontStyle: 'italic', opacity: 0.65 }}>
                     The End
                   </p>
                   <button
+                    type="button"
+                    onMouseDown={(e) => e.stopPropagation()}
                     onClick={restartBook}
                     style={{
                       marginTop: 12,
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: 8,
-                      padding: '8px 16px',
+                      padding: '10px 18px',
                       borderRadius: 9999,
-                      backgroundColor: '#f5f5f5',
-                      border: '1px solid #e5e5e5',
-                      color: '#525252',
+                      backgroundColor: '#0B1F3A',
+                      border: '1px solid #0B1F3A',
+                      color: '#FFFFFF',
                       fontSize: 13,
-                      fontWeight: 600,
+                      fontWeight: 700,
                       cursor: 'pointer',
+                      position: 'relative',
+                      zIndex: 20,
+                      boxShadow: '0 4px 12px rgba(11,31,58,0.2)',
                     }}
                   >
-                    <RefreshCcw size={14} color="#525252" /> Read Again
+                    <RefreshCcw size={14} color="#FFFFFF" /> Read Again
                   </button>
                 </div>
               </div>
@@ -816,6 +827,7 @@ export const InteractiveBook: React.FC<InteractiveBookProps> = ({
                 : `Spread ${currentPageIndex + 1} of ${pages.length}`}
             </span>
             <button
+              type="button"
               onClick={nextPage}
               disabled={currentPageIndex >= pages.length - 1}
               style={{
@@ -835,6 +847,27 @@ export const InteractiveBook: React.FC<InteractiveBookProps> = ({
             >
               Next <ChevronRight size={14} color="#0B1F3A" />
             </button>
+            {currentPageIndex >= 0 && (
+              <button
+                type="button"
+                onClick={restartBook}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  padding: '6px 12px',
+                  borderRadius: 8,
+                  border: '1px solid #0B1F3A',
+                  backgroundColor: '#0B1F3A',
+                  cursor: 'pointer',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: '#FFFFFF',
+                }}
+              >
+                <RefreshCcw size={13} color="#FFFFFF" /> Read Again
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -844,7 +877,7 @@ export const InteractiveBook: React.FC<InteractiveBookProps> = ({
   // ==================== NATIVE FALLBACK (iOS / Android) ====================
   const pageWidth = Math.min(340, Math.max(270, windowWidth - 36));
   const pageHeight = Math.round(pageWidth * 1.42);
-  const activeLeaf = pages[Math.max(0, currentPageIndex)];
+  const activeLeaf = currentPageIndex >= 0 ? pages[currentPageIndex] : null;
 
   return (
     <View style={styles.nativeOuter}>
@@ -874,13 +907,25 @@ export const InteractiveBook: React.FC<InteractiveBookProps> = ({
         <View style={[styles.nativePageCard, { width: pageWidth, height: pageHeight }]}>
           <View style={styles.nativePageHeader}>
             <Text style={styles.nativePageTitle}>
-              Page {(activeLeaf?.pageNumber || 1) * 2 - 1}
+              {activeLeaf ? `Page ${activeLeaf.pageNumber * 2 - 1}` : 'Inner Title Cover'}
             </Text>
             <TouchableOpacity onPress={handleCloseBook}>
               <X size={18} color={COLORS.navy} />
             </TouchableOpacity>
           </View>
-          <View style={{ flex: 1, padding: 14 }}>{activeLeaf?.content}</View>
+          <View style={{ flex: 1, padding: 14 }}>
+            {activeLeaf ? (
+              activeLeaf.content
+            ) : (
+              <View style={styles.emptyNoticeBox}>
+                <GraduationCap size={34} color={COLORS.navy} />
+                <Text style={styles.emptyNoticeTitle}>{finalTitle}</Text>
+                <Text style={styles.emptyNoticeText}>
+                  {finalAuthor} • {finalCollege}
+                </Text>
+              </View>
+            )}
+          </View>
         </View>
       )}
 
@@ -892,16 +937,20 @@ export const InteractiveBook: React.FC<InteractiveBookProps> = ({
           </TouchableOpacity>
         ) : (
           <View style={styles.nativeNavRow}>
-            <TouchableOpacity style={styles.nativeNavBtn} onPress={prevPage}>
+            <TouchableOpacity
+              style={[styles.nativeNavBtn, currentPageIndex < 0 && { opacity: 0.45 }]}
+              onPress={prevPage}
+              disabled={currentPageIndex < 0}
+            >
               <ChevronLeft size={16} color={COLORS.navy} />
               <Text style={styles.nativeNavText}>Prev</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.nativeNavBtn} onPress={restartBook}>
               <RefreshCcw size={14} color={COLORS.navy} />
-              <Text style={styles.nativeNavText}>Restart</Text>
+              <Text style={styles.nativeNavText}>Read Again</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={styles.nativeNavBtn}
+              style={[styles.nativeNavBtn, currentPageIndex >= pages.length - 1 && { opacity: 0.45 }]}
               onPress={nextPage}
               disabled={currentPageIndex >= pages.length - 1}
             >

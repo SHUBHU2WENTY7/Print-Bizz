@@ -14,6 +14,8 @@ import {
 import { BLACK_BOOK_PRODUCTS, INITIAL_CUSTOMIZATION } from '../constants/products';
 import { calculatePrice, HOME_DELIVERY_EXTRA_CHARGE } from '../services/pricingService';
 import { api, INITIAL_TRACKING_STAGES } from '../services/apiService';
+import { dbService } from '../services/databaseService';
+import { signOutSupabase } from '../services/authService';
 
 export type ScreenName = 
   | 'home'
@@ -39,6 +41,7 @@ export type ScreenName =
 
 export interface PendingCheckoutData {
   paymentMethod: Order['paymentMethod'];
+  paymentMode?: 'upi' | 'all';
   deliveryType: 'campus' | 'home';
   deliverySpeed: 'standard' | 'express';
   deliveryInstructions: string;
@@ -66,13 +69,13 @@ interface AppStore {
 
   // Document Upload
   uploadedDocument: UploadedDocument | null;
-  setUploadedDocument: (doc: UploadedDocument | null) => void;
+  setUploadedDocument: (doc: UploadedDocument | null, rawFile?: File) => void;
   isUploading: boolean;
   setIsUploading: (val: boolean) => void;
 
   // User Documents Library
   userDocuments: UploadedDocument[];
-  addUserDocument: (doc: UploadedDocument) => void;
+  addUserDocument: (doc: UploadedDocument, rawFile?: File) => void;
   removeUserDocument: (docId: string) => void;
 
   // Dynamic Pricing for current customization
@@ -114,6 +117,7 @@ interface AppStore {
       deliverySpeed?: 'standard' | 'express';
       razorpayPaymentId?: string;
       razorpayOrderId?: string;
+      razorpaySignature?: string;
     }
   ) => Promise<Order>;
 
@@ -137,10 +141,19 @@ interface AppStore {
   markAllNotificationsAsRead: () => void;
   deleteNotification: (id: string) => void;
 
-  // Profile & Onboarding
+  // Profile & Onboarding & Cloud Sync
   userProfile: UserProfile;
   registerUser: (profile: UserProfile) => void;
   updateUserProfile: (profile: Partial<UserProfile>) => void;
+  hydrateFromSupabase: (authUser?: {
+    id: string;
+    email?: string | null;
+    phone?: string | null;
+    name?: string | null;
+    avatar?: string | null;
+    provider?: string | null;
+  }) => Promise<void>;
+  logoutUser: () => Promise<void>;
 
   // Wishlist
   wishlist: string[];
@@ -272,7 +285,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   // Document Upload
   uploadedDocument: null,
-  setUploadedDocument: (doc) => {
+  setUploadedDocument: (doc, rawFile) => {
     set((state) => {
       const updatedCust = {
         ...state.customization,
@@ -288,22 +301,45 @@ export const useAppStore = create<AppStore>((set, get) => ({
         currentPrice: calculatePrice(updatedCust, doc?.pageCount),
       };
     });
+
+    if (doc && doc.isRealFile) {
+      dbService.saveDocument(doc, rawFile).then((savedDoc) => {
+        if (!savedDoc) return;
+        set((s) => ({
+          uploadedDocument: s.uploadedDocument?.id === doc.id ? savedDoc : s.uploadedDocument,
+          userDocuments: s.userDocuments.map((d) => (d.id === doc.id ? savedDoc : d)),
+          customization:
+            s.customization.document?.id === doc.id
+              ? { ...s.customization, document: savedDoc }
+              : s.customization,
+        }));
+      }).catch(() => {});
+    }
   },
   isUploading: false,
   setIsUploading: (val) => set({ isUploading: val }),
 
   // User Documents Library
   userDocuments: [],
-  addUserDocument: (doc) => {
+  addUserDocument: (doc, rawFile) => {
     set((state) => ({
       userDocuments: [doc, ...state.userDocuments.filter(d => d.id !== doc.id)],
     }));
+    if (doc.isRealFile) {
+      dbService.saveDocument(doc, rawFile).then((savedDoc) => {
+        if (!savedDoc) return;
+        set((s) => ({
+          userDocuments: s.userDocuments.map((d) => (d.id === doc.id ? savedDoc : d)),
+        }));
+      }).catch(() => {});
+    }
   },
   removeUserDocument: (docId) => {
     set((state) => ({
       userDocuments: state.userDocuments.filter(d => d.id !== docId),
       uploadedDocument: state.uploadedDocument?.id === docId ? null : state.uploadedDocument,
     }));
+    dbService.deleteDocument(docId).catch(() => {});
   },
 
   // Pricing
@@ -348,31 +384,45 @@ export const useAppStore = create<AppStore>((set, get) => ({
       currentScreen: 'cart',
       screenHistory: [...s.screenHistory, 'cart'],
     }));
+
+    dbService.addCartItem(newItem).then((dbId) => {
+      if (!dbId) return;
+      set((s) => ({
+        cart: s.cart.map((c) => (c.id === newItem.id ? { ...c, id: dbId } : c)),
+      }));
+    }).catch(() => {});
   },
   updateCartQuantity: (itemId, delta) => {
+    let updatedTarget: CartItem | null = null;
     set((state) => {
       const updatedCart = state.cart.map((item) => {
         if (item.id === itemId) {
           const newCopies = Math.max(1, item.customization.copies + delta);
           const updatedCustomization = { ...item.customization, copies: newCopies };
           const updatedPricing = calculatePrice(updatedCustomization, item.document.pageCount);
-          return {
+          updatedTarget = {
             ...item,
             customization: updatedCustomization,
             pricing: updatedPricing,
           };
+          return updatedTarget;
         }
         return item;
       });
       return { cart: updatedCart };
     });
+    if (updatedTarget) dbService.updateCartItem(updatedTarget).catch(() => {});
   },
   removeFromCart: (itemId) => {
     set((state) => ({
       cart: state.cart.filter((item) => item.id !== itemId),
     }));
+    dbService.removeCartItem(itemId).catch(() => {});
   },
-  clearCart: () => set({ cart: [] }),
+  clearCart: () => {
+    set({ cart: [] });
+    dbService.clearCart().catch(() => {});
+  },
   cartTotalCount: () => {
     const state = get();
     return state.cart.reduce((sum, item) => sum + (item.customization.copies || 1), 0);
@@ -392,6 +442,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
     }
   },
   updateCartItemCustomization: (itemId, updatedCust) => {
+    let updatedTarget: CartItem | null = null;
     set((state) => {
       const updatedCart = state.cart.map((item) => {
         if (item.id === itemId) {
@@ -410,16 +461,18 @@ export const useAppStore = create<AppStore>((set, get) => ({
           };
 
           const newPricing = calculatePrice(mergedCust, item.document?.pageCount);
-          return {
+          updatedTarget = {
             ...item,
             customization: mergedCust,
             pricing: newPricing,
           };
+          return updatedTarget;
         }
         return item;
       });
       return { cart: updatedCart };
     });
+    if (updatedTarget) dbService.updateCartItem(updatedTarget).catch(() => {});
   },
 
   // Addresses
@@ -427,19 +480,28 @@ export const useAppStore = create<AppStore>((set, get) => ({
   selectedAddressId: '',
   setSelectedAddressId: (id) => set({ selectedAddressId: id }),
   addAddress: (addr) => {
+    const tempId = 'addr_' + Date.now();
     const newAddr: CustomerAddress = {
       ...addr,
-      id: 'addr_' + Date.now(),
+      id: tempId,
     };
     set((state) => ({
       addresses: [newAddr, ...state.addresses],
       selectedAddressId: newAddr.id,
     }));
+    dbService.createAddress(addr).then((saved) => {
+      if (!saved) return;
+      set((s) => ({
+        addresses: s.addresses.map((a) => (a.id === tempId ? saved : a)),
+        selectedAddressId: s.selectedAddressId === tempId ? saved.id : s.selectedAddressId,
+      }));
+    }).catch(() => {});
   },
   updateAddress: (id, updatedFields) => {
     set((state) => ({
       addresses: state.addresses.map((a) => (a.id === id ? { ...a, ...updatedFields } : a)),
     }));
+    dbService.updateAddress(id, updatedFields).catch(() => {});
   },
   deleteAddress: (id) => {
     set((state) => {
@@ -449,6 +511,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
         selectedAddressId: state.selectedAddressId === id ? (filtered[0]?.id || '') : state.selectedAddressId,
       };
     });
+    dbService.deleteAddress(id).catch(() => {});
   },
   setDefaultAddress: (id) => {
     set((state) => ({
@@ -458,6 +521,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
       })),
       selectedAddressId: id,
     }));
+    dbService.setDefaultAddress(id).catch(() => {});
   },
 
   // Orders
@@ -580,6 +644,21 @@ export const useAppStore = create<AppStore>((set, get) => ({
       screenHistory: [...s.screenHistory, 'order_confirmation'],
     }));
 
+    const persistedOrder = await dbService.createOrder(newOrder, {
+      deliverySpeed,
+      deliveryInstructions,
+      razorpaySignature: options?.razorpaySignature,
+    }).catch(() => null);
+
+    if (persistedOrder) {
+      set((s) => ({
+        orders: s.orders.map((o) => (o.id === newOrder.id ? persistedOrder : o)),
+        activeOrder: s.activeOrder?.id === newOrder.id ? persistedOrder : s.activeOrder,
+        selectedOrder: s.selectedOrder?.id === newOrder.id ? persistedOrder : s.selectedOrder,
+      }));
+      return persistedOrder;
+    }
+
     return newOrder;
   },
 
@@ -612,16 +691,19 @@ export const useAppStore = create<AppStore>((set, get) => ({
     set((state) => ({
       notifications: state.notifications.map((n) => (n.id === id ? { ...n, read: true } : n)),
     }));
+    dbService.markNotificationRead(id).catch(() => {});
   },
   markAllNotificationsAsRead: () => {
     set((state) => ({
       notifications: state.notifications.map((n) => ({ ...n, read: true })),
     }));
+    dbService.markAllNotificationsRead().catch(() => {});
   },
   deleteNotification: (id) => {
     set((state) => ({
       notifications: state.notifications.filter((n) => n.id !== id),
     }));
+    dbService.deleteNotification(id).catch(() => {});
   },
 
   // User Profile
@@ -649,18 +731,23 @@ export const useAppStore = create<AppStore>((set, get) => ({
     isRegistered: false,
   },
   registerUser: (profile) => {
+    const tempCampusId = 'addr_campus_' + Date.now();
+    const campusAddressData: Omit<CustomerAddress, 'id'> = {
+      label: 'College Campus',
+      recipientName: profile.name,
+      phone: profile.phone,
+      line1: profile.college,
+      area: profile.collegeAddress || profile.city,
+      city: profile.city,
+      pincode: profile.pincode || '400019',
+      isDefault: true,
+      instructions: 'Deliver to Department Security or Student Reception Desk',
+    };
+
     set((state) => {
       const campusAddress: CustomerAddress = {
-        id: 'addr_campus_' + Date.now(),
-        label: 'College Campus',
-        recipientName: profile.name,
-        phone: profile.phone,
-        line1: profile.college,
-        area: profile.collegeAddress || profile.city,
-        city: profile.city,
-        pincode: profile.pincode || '400019',
-        isDefault: true,
-        instructions: 'Deliver to Department Security or Student Reception Desk',
+        ...campusAddressData,
+        id: tempCampusId,
       };
 
       const updatedAddresses = [
@@ -692,32 +779,155 @@ export const useAppStore = create<AppStore>((set, get) => ({
         screenHistory: ['home'],
       };
     });
+
+    dbService.saveProfile({ ...profile, isRegistered: true }).catch(() => {});
+    dbService.createAddress(campusAddressData).then((saved) => {
+      if (!saved) return;
+      set((s) => ({
+        addresses: s.addresses.map((a) => (a.id === tempCampusId ? saved : a)),
+        selectedAddressId: s.selectedAddressId === tempCampusId ? saved.id : s.selectedAddressId,
+      }));
+    }).catch(() => {});
   },
   updateUserProfile: (profile) => {
     set((state) => ({
       userProfile: { ...state.userProfile, ...profile },
     }));
+    dbService.saveProfile(profile).catch(() => {});
+  },
+  hydrateFromSupabase: async (authUser) => {
+    const workspace = await dbService.loadFullUserWorkspace().catch(() => null);
+    if (!workspace) {
+      if (authUser) {
+        set((state) => ({
+          userProfile: {
+            ...state.userProfile,
+            name: state.userProfile.name || authUser.name || '',
+            email: state.userProfile.email || authUser.email || '',
+            phone: state.userProfile.phone || authUser.phone || '',
+            googleEmail: authUser.provider === 'google' ? (authUser.email || '') : state.userProfile.googleEmail,
+            googleAvatar: authUser.avatar || state.userProfile.googleAvatar,
+            authProvider: (authUser.provider === 'google' ? 'google' : 'otp') as UserProfile['authProvider'],
+          },
+        }));
+      }
+      return;
+    }
+
+    set((state) => {
+      const dbProf = workspace.profile;
+      const mergedProfile: UserProfile = {
+        ...state.userProfile,
+        ...(dbProf || {}),
+        name: dbProf?.name || authUser?.name || state.userProfile.name,
+        email: dbProf?.email || authUser?.email || state.userProfile.email,
+        phone: dbProf?.phone || authUser?.phone || state.userProfile.phone,
+        googleEmail:
+          dbProf?.googleEmail ||
+          (authUser?.provider === 'google' ? authUser.email || '' : '') ||
+          state.userProfile.googleEmail,
+        googleAvatar: dbProf?.googleAvatar || authUser?.avatar || state.userProfile.googleAvatar,
+        authProvider:
+          dbProf?.authProvider ||
+          (authUser?.provider === 'google' ? 'google' : 'otp'),
+      };
+
+      const defaultAddr =
+        workspace.addresses.find((a) => a.isDefault) || workspace.addresses[0];
+
+      const updatedCover = mergedProfile.isRegistered
+        ? {
+            ...state.customization.cover,
+            studentName: mergedProfile.name || state.customization.cover.studentName,
+            collegeName: mergedProfile.college || state.customization.cover.collegeName,
+            university: mergedProfile.university || state.customization.cover.university,
+            rollNumber: mergedProfile.rollNumber || mergedProfile.seatNumber || state.customization.cover.rollNumber,
+            academicYear: mergedProfile.year || state.customization.cover.academicYear,
+            semester: mergedProfile.semester || state.customization.cover.semester,
+          }
+        : state.customization.cover;
+
+      return {
+        userProfile: mergedProfile,
+        addresses: workspace.addresses.length > 0 ? workspace.addresses : state.addresses,
+        selectedAddressId: defaultAddr?.id || state.selectedAddressId,
+        userDocuments: workspace.documents.length > 0 ? workspace.documents : state.userDocuments,
+        cart: workspace.cart.length > 0 ? workspace.cart : state.cart,
+        orders: workspace.orders.length > 0 ? workspace.orders : state.orders,
+        wishlist: workspace.wishlist.length > 0 ? workspace.wishlist : state.wishlist,
+        notifications: workspace.notifications.length > 0 ? workspace.notifications : state.notifications,
+        customization: {
+          ...state.customization,
+          cover: updatedCover,
+        },
+        currentScreen:
+          !mergedProfile.isRegistered && state.currentScreen === 'auth_onboarding'
+            ? 'auth_onboarding'
+            : state.currentScreen,
+      };
+    });
+  },
+  logoutUser: async () => {
+    await signOutSupabase().catch(() => {});
+    set({
+      userProfile: {
+        name: '',
+        email: '',
+        phone: '',
+        state: '',
+        city: '',
+        pincode: '',
+        college: '',
+        collegeAddress: '',
+        university: '',
+        rollNumber: '',
+        seatNumber: '',
+        year: '',
+        semester: '',
+        authProvider: undefined,
+        googleEmail: '',
+        googleAvatar: null,
+        termsAccepted: false,
+        termsAcceptedAt: '',
+        idCardFront: null,
+        idCardBack: null,
+        isRegistered: false,
+      },
+      addresses: [],
+      selectedAddressId: '',
+      cart: [],
+      orders: [],
+      activeOrder: null,
+      selectedOrder: null,
+      userDocuments: [],
+      uploadedDocument: null,
+      wishlist: [],
+      notifications: INITIAL_NOTIFICATIONS,
+      currentScreen: 'auth_onboarding',
+      screenHistory: ['auth_onboarding'],
+    });
   },
 
   // Wishlist
   wishlist: [],
   toggleWishlist: (productId) => {
-    set((state) => {
-      const exists = state.wishlist.includes(productId);
-      return {
-        wishlist: exists ? state.wishlist.filter((id) => id !== productId) : [...state.wishlist, productId],
-      };
-    });
+    const exists = get().wishlist.includes(productId);
+    set((state) => ({
+      wishlist: exists ? state.wishlist.filter((id) => id !== productId) : [...state.wishlist, productId],
+    }));
+    dbService.setWishlist(productId, !exists).catch(() => {});
   },
   addToWishlist: (productId) => {
     set((state) => ({
       wishlist: state.wishlist.includes(productId) ? state.wishlist : [...state.wishlist, productId],
     }));
+    dbService.setWishlist(productId, true).catch(() => {});
   },
   removeFromWishlist: (productId) => {
     set((state) => ({
       wishlist: state.wishlist.filter((id) => id !== productId),
     }));
+    dbService.setWishlist(productId, false).catch(() => {});
   },
   isWishlisted: (productId) => {
     return get().wishlist.includes(productId);

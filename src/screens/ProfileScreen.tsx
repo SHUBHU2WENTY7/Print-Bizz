@@ -28,7 +28,7 @@ import {
 } from 'lucide-react-native';
 
 export const ProfileScreen: React.FC = () => {
-  const { userProfile, updateUserProfile, navigateTo, wishlist, orders, userDocuments } = useAppStore();
+  const { userProfile, updateUserProfile, logoutUser, navigateTo, wishlist, orders, userDocuments } = useAppStore();
 
   const [isEditing, setIsEditing] = useState(false);
   const [name, setName] = useState(userProfile.name);
@@ -226,30 +226,7 @@ export const ProfileScreen: React.FC = () => {
         <TouchableOpacity 
           style={styles.logoutBtn}
           onPress={() => {
-            updateUserProfile({
-              name: '',
-              email: '',
-              phone: '',
-              state: '',
-              city: '',
-              pincode: '',
-              college: '',
-              collegeAddress: '',
-              university: '',
-              rollNumber: '',
-              seatNumber: '',
-              year: '',
-              semester: '',
-              authProvider: undefined,
-              googleEmail: '',
-              googleAvatar: null,
-              termsAccepted: false,
-              termsAcceptedAt: '',
-              idCardFront: null,
-              idCardBack: null,
-              isRegistered: false,
-            });
-            navigateTo('auth_onboarding');
+            logoutUser();
           }}
         >
           <LogOut size={16} color={COLORS.error} />

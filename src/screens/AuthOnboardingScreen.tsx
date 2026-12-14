@@ -24,6 +24,7 @@ import {
   sendRealtimeOtp,
   verifyRealtimeOtp,
 } from '../services/authService';
+import { isSupabaseConfigured } from '../lib/supabase';
 import { TermsModal } from '../components/TermsModal';
 import { GoogleMapCollegePicker, MapPickedCollege } from '../components/GoogleMapCollegePicker';
 import {
@@ -134,6 +135,16 @@ export const AuthOnboardingScreen: React.FC = () => {
     return () => clearTimeout(timer);
   }, [otpCountdown]);
 
+  const effectiveGoogleEmail = googleEmail || userProfile.googleEmail || '';
+  const effectiveGoogleAvatar = googleAvatar || userProfile.googleAvatar || null;
+  const effectiveAuthProvider = authProvider || userProfile.authProvider;
+  const effectiveName = name || userProfile.name || '';
+  const effectiveEmail = email || userProfile.email || '';
+  const effectivePhone = phone || userProfile.phone || '';
+  const [termsDismissed, setTermsDismissed] = useState(false);
+  const effectiveShowTerms =
+    showTermsModal || (Boolean(userProfile.googleEmail) && !termsAccepted && !termsDismissed && stage === 'auth');
+
   const handleMapLocationPicked = useCallback((loc: MapPickedCollege) => {
     setSelectedCollege(loc.name);
     setCollegeAddress(loc.fullFormattedAddress);
@@ -156,8 +167,11 @@ export const AuthOnboardingScreen: React.FC = () => {
     setAuthError(null);
     setIsGoogleLoading(true);
     try {
-      if (hasConfiguredGoogleClientId() && Platform.OS === 'web') {
+      if (hasConfiguredGoogleClientId() && (Platform.OS === 'web' || isSupabaseConfigured())) {
         const result = await signInWithGoogleLive();
+        if (result.redirectInitiated) {
+          return;
+        }
         setGoogleEmail(result.email);
         setGoogleAvatar(result.avatar || null);
         if (!name && result.name) setName(result.name);
@@ -313,7 +327,7 @@ export const AuthOnboardingScreen: React.FC = () => {
       setShowTermsModal(true);
       return;
     }
-    if (!name.trim()) {
+    if (!effectiveName.trim()) {
       setFormError('Please enter your full legal name for Black Book stamping.');
       return;
     }
@@ -327,9 +341,9 @@ export const AuthOnboardingScreen: React.FC = () => {
     }
 
     registerUser({
-      name: name.trim(),
-      email: email.trim() || googleEmail.trim() || 'student@college.edu',
-      phone: phone.trim() || (otpChannel === 'phone' ? otpTarget.trim() : ''),
+      name: effectiveName.trim(),
+      email: effectiveEmail.trim() || effectiveGoogleEmail.trim() || 'student@college.edu',
+      phone: effectivePhone.trim() || (otpChannel === 'phone' ? otpTarget.trim() : ''),
       state: selectedState,
       city: selectedCity,
       pincode: pincode.trim() || '400019',
@@ -340,9 +354,9 @@ export const AuthOnboardingScreen: React.FC = () => {
       seatNumber: rollNumber.trim(),
       year,
       semester,
-      authProvider: authProvider || 'otp',
-      googleEmail: googleEmail || undefined,
-      googleAvatar,
+      authProvider: effectiveAuthProvider || 'otp',
+      googleEmail: effectiveGoogleEmail || undefined,
+      googleAvatar: effectiveGoogleAvatar,
       termsAccepted: true,
       termsAcceptedAt: termsAcceptedAt || new Date().toISOString(),
       idCardFront,
@@ -659,14 +673,14 @@ export const AuthOnboardingScreen: React.FC = () => {
 
           {/* Add / Connected Google Account Card */}
           <View style={styles.googleAccountPanel}>
-            {googleEmail ? (
+            {effectiveGoogleEmail ? (
               <View style={styles.googleConnectedRow}>
                 <View style={styles.googleBadgeG}>
                   <Text style={styles.googleBadgeGText}>G</Text>
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.googleConnectedTitle}>Google Account Connected</Text>
-                  <Text style={styles.googleConnectedEmail}>{googleEmail}</Text>
+                  <Text style={styles.googleConnectedEmail}>{effectiveGoogleEmail}</Text>
                 </View>
                 <CheckCircle2 size={18} color={COLORS.success} />
               </View>
@@ -888,7 +902,7 @@ export const AuthOnboardingScreen: React.FC = () => {
                 <TextInput
                   style={styles.textInput}
                   placeholder="Enter full name"
-                  value={name}
+                  value={effectiveName}
                   onChangeText={setName}
                 />
               </View>
@@ -918,7 +932,7 @@ export const AuthOnboardingScreen: React.FC = () => {
                   placeholder="student@college.ac.in"
                   keyboardType="email-address"
                   autoCapitalize="none"
-                  value={email}
+                  value={effectiveEmail}
                   onChangeText={setEmail}
                 />
               </View>
@@ -932,7 +946,7 @@ export const AuthOnboardingScreen: React.FC = () => {
                   style={styles.textInput}
                   placeholder="+91 98765 43210"
                   keyboardType="phone-pad"
-                  value={phone}
+                  value={effectivePhone}
                   onChangeText={setPhone}
                 />
               </View>
@@ -1062,10 +1076,13 @@ export const AuthOnboardingScreen: React.FC = () => {
 
       {/* Terms & Conditions Modal */}
       <TermsModal
-        visible={showTermsModal}
+        visible={effectiveShowTerms}
         alreadyAccepted={termsAccepted}
         onAccept={handleAcceptTerms}
-        onDecline={() => setShowTermsModal(false)}
+        onDecline={() => {
+          setShowTermsModal(false);
+          setTermsDismissed(true);
+        }}
       />
     </ScrollView>
   );

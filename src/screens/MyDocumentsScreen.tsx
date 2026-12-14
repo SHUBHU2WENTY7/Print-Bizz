@@ -43,7 +43,7 @@ export const MyDocumentsScreen: React.FC = () => {
     setIsUploading(true);
     try {
       const doc = await processUploadedFile(file);
-      addUserDocument(doc);
+      addUserDocument(doc, file);
       setUploadedDocument(doc);
     } catch (err: any) {
       alert(err.message || 'Error processing document');

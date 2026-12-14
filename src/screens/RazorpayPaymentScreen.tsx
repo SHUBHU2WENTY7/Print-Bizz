@@ -10,9 +10,12 @@ import {
 } from 'react-native';
 import { COLORS, RADIUS, SPACING } from '../constants/theme';
 import { useAppStore } from '../store/useAppStore';
+import { getAccessToken } from '../lib/supabase';
+import { Order } from '../types';
 import {
   ShieldCheck,
   Smartphone,
+  CreditCard,
   Lock,
   ArrowLeft,
   AlertTriangle,
@@ -48,6 +51,9 @@ function loadRazorpayCheckoutScript(): Promise<boolean> {
 export const RazorpayPaymentScreen: React.FC = () => {
   const { pendingCheckout, userProfile, placeOrder, goBack, cart } = useAppStore();
 
+  const [selectedMode, setSelectedMode] = useState<'all' | 'upi'>(
+    pendingCheckout?.paymentMode || (pendingCheckout?.paymentMethod === 'UPI' ? 'upi' : 'all')
+  );
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [paymentStatusNote, setPaymentStatusNote] = useState<string | null>(null);
@@ -65,6 +71,14 @@ export const RazorpayPaymentScreen: React.FC = () => {
       </View>
     );
   }
+
+  const mapRzpMethodToOrderMethod = (rawMethod?: string): Order['paymentMethod'] => {
+    if (rawMethod === 'upi') return 'UPI';
+    if (rawMethod === 'card') return 'Card';
+    if (rawMethod === 'netbanking') return 'NetBanking';
+    if (rawMethod === 'wallet') return 'Wallet';
+    return selectedMode === 'upi' ? 'UPI' : 'Razorpay';
+  };
 
   const handleOpenRealRazorpay = async () => {
     setPaymentError(null);
@@ -88,17 +102,28 @@ export const RazorpayPaymentScreen: React.FC = () => {
 
     try {
       let backendOrderId: string | undefined;
+      const accessToken = await getAccessToken().catch(() => null);
+      const authHeaders: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      };
 
-      // Optional backend order creation if EXPO_PUBLIC_API_URL is configured
+      // Server-side Razorpay Order creation if EXPO_PUBLIC_API_URL is configured
       if (apiUrl) {
         setPaymentStatusNote('Creating secure Razorpay order...');
         const orderRes = await fetch(`${apiUrl.replace(/\/$/, '')}/api/payments/create-order`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: authHeaders,
           body: JSON.stringify({
-            amount: pendingCheckout.grandTotal * 100,
+            amount: Math.round(pendingCheckout.grandTotal * 100),
             currency: 'INR',
             receipt: `pb_${Date.now()}`,
+            paymentMode: selectedMode,
+            notes: {
+              studentName: userProfile.name || 'Student',
+              college: userProfile.college || '',
+              deliveryType: pendingCheckout.deliveryType,
+            },
           }),
         });
         const orderData = await orderRes.json();
@@ -108,48 +133,68 @@ export const RazorpayPaymentScreen: React.FC = () => {
         backendOrderId = orderData.id;
       }
 
-      setPaymentStatusNote('Loading Razorpay UPI Gateway...');
+      setPaymentStatusNote('Loading Razorpay Secure Gateway...');
       const loaded = await loadRazorpayCheckoutScript();
       if (!loaded || !(window as any).Razorpay) {
         throw new Error('Could not load Razorpay Checkout SDK (checkout.razorpay.com).');
+      }
+
+      const checkoutOptions: Record<string, any> = {
+        key: rzpKey,
+        amount: Math.round(pendingCheckout.grandTotal * 100),
+        currency: 'INR',
+        ...(backendOrderId ? { order_id: backendOrderId } : {}),
+        name: 'Print Bizz Academic Press',
+        description: `Black Book Order (${cart.length} item${cart.length > 1 ? 's' : ''})`,
+        prefill: {
+          name: userProfile.name || '',
+          email: userProfile.email || '',
+          contact: userProfile.phone || '',
+        },
+        notes: {
+          college: userProfile.college || '',
+          roll_number: userProfile.rollNumber || '',
+        },
+        theme: { color: '#072654' },
+      };
+
+      if (selectedMode === 'upi') {
+        checkoutOptions.method = {
+          upi: true,
+          card: false,
+          netbanking: false,
+          wallet: false,
+          emi: false,
+          paylater: false,
+        };
+        checkoutOptions.config = {
+          display: {
+            blocks: {
+              upi: {
+                name: 'Pay via UPI (GPay, PhonePe, Paytm, QR)',
+                instruments: [{ method: 'upi' }],
+              },
+            },
+            sequence: ['block.upi'],
+            preferences: { show_default_blocks: false },
+          },
+        };
+      } else {
+        checkoutOptions.method = {
+          upi: true,
+          card: true,
+          netbanking: true,
+          wallet: true,
+          emi: true,
+          paylater: true,
+        };
       }
 
       await new Promise<void>((resolve, reject) => {
         let settled = false;
 
         const rzp = new (window as any).Razorpay({
-          key: rzpKey,
-          amount: pendingCheckout.grandTotal * 100,
-          currency: 'INR',
-          ...(backendOrderId ? { order_id: backendOrderId } : {}),
-          name: 'Print Bizz Academic Press',
-          description: `Black Book Order (${cart.length} item${cart.length > 1 ? 's' : ''})`,
-          prefill: {
-            name: userProfile.name || '',
-            email: userProfile.email || '',
-            contact: userProfile.phone || '',
-          },
-          method: {
-            upi: true,
-            card: false,
-            netbanking: false,
-            wallet: false,
-            emi: false,
-            paylater: false,
-          },
-          config: {
-            display: {
-              blocks: {
-                upi: {
-                  name: 'Pay via UPI (GPay, PhonePe, Paytm, QR)',
-                  instruments: [{ method: 'upi' }],
-                },
-              },
-              sequence: ['block.upi'],
-              preferences: { show_default_blocks: false },
-            },
-          },
-          theme: { color: '#072654' },
+          ...checkoutOptions,
           handler: async (response: any) => {
             if (settled) return;
             settled = true;
@@ -160,12 +205,14 @@ export const RazorpayPaymentScreen: React.FC = () => {
                 throw new Error('Razorpay did not return a payment ID.');
               }
 
-              // Verify signature via backend if EXPO_PUBLIC_API_URL is configured
+              let verifiedMethod: string | undefined;
+
+              // Verify cryptographic HMAC signature via backend if EXPO_PUBLIC_API_URL is configured
               if (apiUrl) {
                 setPaymentStatusNote('Verifying Razorpay payment signature...');
                 const verifyRes = await fetch(`${apiUrl.replace(/\/$/, '')}/api/payments/verify`, {
                   method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
+                  headers: authHeaders,
                   body: JSON.stringify({
                     razorpay_payment_id: paymentId,
                     razorpay_order_id: response.razorpay_order_id || backendOrderId,
@@ -176,14 +223,20 @@ export const RazorpayPaymentScreen: React.FC = () => {
                 if (!verifyRes.ok || !verifyData?.verified) {
                   throw new Error(verifyData?.message || 'Razorpay signature verification failed.');
                 }
+                verifiedMethod = verifyData.method;
               }
 
-              await placeOrder('UPI', pendingCheckout.deliveryInstructions, {
-                deliveryType: pendingCheckout.deliveryType,
-                deliverySpeed: pendingCheckout.deliverySpeed,
-                razorpayPaymentId: paymentId,
-                razorpayOrderId: response.razorpay_order_id || backendOrderId,
-              });
+              await placeOrder(
+                mapRzpMethodToOrderMethod(verifiedMethod),
+                pendingCheckout.deliveryInstructions,
+                {
+                  deliveryType: pendingCheckout.deliveryType,
+                  deliverySpeed: pendingCheckout.deliverySpeed,
+                  razorpayPaymentId: paymentId,
+                  razorpayOrderId: response.razorpay_order_id || backendOrderId,
+                  razorpaySignature: response.razorpay_signature,
+                }
+              );
               resolve();
             } catch (err) {
               reject(err);
@@ -204,11 +257,15 @@ export const RazorpayPaymentScreen: React.FC = () => {
           const desc =
             failure?.error?.description ||
             failure?.error?.reason ||
-            'Razorpay UPI payment failed. Your order was NOT placed.';
+            'Razorpay payment failed. Your order was NOT placed.';
           reject(new Error(desc));
         });
 
-        setPaymentStatusNote('Complete UPI payment in the Razorpay window...');
+        setPaymentStatusNote(
+          selectedMode === 'upi'
+            ? 'Complete UPI payment in the Razorpay window...'
+            : 'Complete payment in the Razorpay Checkout window...'
+        );
         rzp.open();
       });
     } catch (err: any) {
@@ -267,12 +324,44 @@ export const RazorpayPaymentScreen: React.FC = () => {
           </View>
 
           <View style={styles.body}>
+            {/* Mode Switcher */}
+            <View style={styles.modeTabsRow}>
+              <TouchableOpacity
+                style={[styles.modeTab, selectedMode === 'all' && styles.modeTabActive]}
+                onPress={() => setSelectedMode('all')}
+              >
+                <CreditCard size={14} color={selectedMode === 'all' ? COLORS.white : '#072654'} />
+                <Text style={[styles.modeTabText, selectedMode === 'all' && styles.modeTabTextActive]}>
+                  All Modes (Card / UPI / NetBanking)
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modeTab, selectedMode === 'upi' && styles.modeTabActive]}
+                onPress={() => setSelectedMode('upi')}
+              >
+                <Smartphone size={14} color={selectedMode === 'upi' ? COLORS.white : '#072654'} />
+                <Text style={[styles.modeTabText, selectedMode === 'upi' && styles.modeTabTextActive]}>
+                  Express UPI Only
+                </Text>
+              </TouchableOpacity>
+            </View>
+
             <View style={styles.upiOnlyCard}>
-              <Smartphone size={20} color="#072654" />
+              {selectedMode === 'upi' ? (
+                <Smartphone size={20} color="#072654" />
+              ) : (
+                <CreditCard size={20} color="#072654" />
+              )}
               <View style={{ flex: 1 }}>
-                <Text style={styles.upiOnlyTitle}>UPI Payment Only (via Razorpay)</Text>
+                <Text style={styles.upiOnlyTitle}>
+                  {selectedMode === 'upi'
+                    ? 'Express UPI Payment (via Razorpay)'
+                    : 'All Razorpay Payment Modes Enabled'}
+                </Text>
                 <Text style={styles.upiOnlySub}>
-                  Pay using Google Pay, PhonePe, Paytm, BHIM, or UPI QR inside the official Razorpay Checkout window. Cards, Net Banking, and COD are disabled.
+                  {selectedMode === 'upi'
+                    ? 'Pay using Google Pay, PhonePe, Paytm, BHIM, or UPI QR inside the official Razorpay Checkout window.'
+                    : 'Pay via UPI (GPay, PhonePe, QR), Credit/Debit Cards, NetBanking, Wallets, or PayLater inside Razorpay Checkout.'}
                 </Text>
               </View>
             </View>
@@ -318,7 +407,9 @@ export const RazorpayPaymentScreen: React.FC = () => {
                 <View style={styles.processingRow}>
                   <Lock size={16} color={COLORS.white} />
                   <Text style={styles.payNowBtnText}>
-                    Open Razorpay UPI • ₹{pendingCheckout.grandTotal}
+                    {selectedMode === 'upi'
+                      ? `Open Razorpay UPI • ₹${pendingCheckout.grandTotal}`
+                      : `Pay with Razorpay • ₹${pendingCheckout.grandTotal}`}
                   </Text>
                   <ExternalLink size={15} color={COLORS.white} />
                 </View>
@@ -473,6 +564,35 @@ const styles = StyleSheet.create({
   body: {
     padding: SPACING.lg,
     gap: 12,
+  },
+  modeTabsRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  modeTab: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 9,
+    paddingHorizontal: 10,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    backgroundColor: '#F8FAFC',
+  },
+  modeTabActive: {
+    backgroundColor: '#072654',
+    borderColor: '#072654',
+  },
+  modeTabText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#072654',
+  },
+  modeTabTextActive: {
+    color: COLORS.white,
   },
   upiOnlyCard: {
     flexDirection: 'row',

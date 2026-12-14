@@ -213,7 +213,7 @@ export interface Order {
   items: CartItem[];
   pricing: PriceBreakdown;
   deliveryType?: 'campus' | 'home';
-  paymentMethod: 'Razorpay' | 'UPI';
+  paymentMethod: 'Razorpay' | 'UPI' | 'Card' | 'NetBanking' | 'Wallet';
   paymentStatus: 'PAID' | 'PENDING' | 'REFUNDED';
   transactionId: string;
   razorpayPaymentId?: string;

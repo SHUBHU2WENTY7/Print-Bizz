@@ -8,6 +8,8 @@ import {
   TextInput 
 } from 'react-native';
 import { COLORS, SPACING } from '../constants/theme';
+import { useAppStore } from '../store/useAppStore';
+import { dbService } from '../services/databaseService';
 import { 
   Phone, 
   Mail, 
@@ -19,6 +21,7 @@ import {
 } from 'lucide-react-native';
 
 export const SupportScreen: React.FC = () => {
+  const userProfile = useAppStore((s) => s.userProfile);
   const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
   const [ticketSubject, setTicketSubject] = useState('');
   const [ticketMessage, setTicketMessage] = useState('');
@@ -52,12 +55,16 @@ export const SupportScreen: React.FC = () => {
     },
   ];
 
-  const handleSubmitTicket = () => {
+  const handleSubmitTicket = async () => {
     if (!ticketSubject.trim() || !ticketMessage.trim()) {
       alert('Please fill in both subject and message.');
       return;
     }
-    const tid = 'TKT-PB-' + Math.floor(10000 + Math.random() * 90000);
+    const tid = await dbService.createSupportTicket(
+      ticketSubject,
+      ticketMessage,
+      userProfile.email || userProfile.googleEmail
+    );
     setTicketId(tid);
     setTicketSubmitted(true);
     setTicketSubject('');

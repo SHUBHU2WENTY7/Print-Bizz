@@ -43,7 +43,7 @@ export const DocumentUploadScreen: React.FC = () => {
     setIsUploading(true);
     try {
       const doc = await processUploadedFile(file);
-      setUploadedDocument(doc);
+      setUploadedDocument(doc, file);
       if (doc.extractedMetadata) {
         updateCustomization((prev) => ({
           cover: {

@@ -49,7 +49,8 @@ export const CheckoutScreen: React.FC = () => {
     selectedAddress?.label?.toLowerCase().includes('home') ? 'home' : 'campus'
   );
   const [deliverySpeed, setDeliverySpeed] = useState<'standard' | 'express'>('standard');
-  const [paymentMethod] = useState<Order['paymentMethod']>('UPI');
+  const [paymentMode, setPaymentMode] = useState<'upi' | 'all'>('all');
+  const [paymentMethod, setPaymentMethod] = useState<Order['paymentMethod']>('Razorpay');
   const [deliveryInstructions, setDeliveryInstructions] = useState('');
   const [isProceeding, setIsProceeding] = useState(false);
   const [showAddAddressForm, setShowAddAddressForm] = useState(false);
@@ -141,6 +142,7 @@ export const CheckoutScreen: React.FC = () => {
     setIsProceeding(true);
     setPendingCheckout({
       paymentMethod,
+      paymentMode,
       deliveryType,
       deliverySpeed,
       deliveryInstructions,
@@ -466,29 +468,63 @@ export const CheckoutScreen: React.FC = () => {
               </View>
             </View>
 
-            {/* STEP 3: PAYMENT METHOD (RAZORPAY UPI ONLY + COD COMING SOON) */}
+            {/* STEP 3: PAYMENT METHOD (RAZORPAY ALL MODES + UPI + COD COMING SOON) */}
             <View style={styles.checkoutCard}>
               <View style={styles.cardHeaderRow}>
                 <View style={styles.stepNumBadge}>
                   <Text style={styles.stepNumText}>3</Text>
                 </View>
-                <Text style={styles.cardHeaderTitle}>Payment Method (Razorpay UPI)</Text>
+                <Text style={styles.cardHeaderTitle}>Payment Method (Razorpay Gateway)</Text>
               </View>
 
               <View style={styles.paymentMethodsList}>
-                <View style={[styles.paymentMethodCard, styles.paymentMethodCardSelected]}>
-                  <View style={[styles.radioCircle, styles.radioCircleSelected]}>
-                    <View style={styles.radioInnerDot} />
+                <TouchableOpacity
+                  style={[
+                    styles.paymentMethodCard,
+                    paymentMode === 'all' && styles.paymentMethodCardSelected,
+                  ]}
+                  onPress={() => {
+                    setPaymentMode('all');
+                    setPaymentMethod('Razorpay');
+                  }}
+                  activeOpacity={0.85}
+                >
+                  <View style={[styles.radioCircle, paymentMode === 'all' && styles.radioCircleSelected]}>
+                    {paymentMode === 'all' && <View style={styles.radioInnerDot} />}
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.paymentLabel}>
-                      UPI via Razorpay (Google Pay, PhonePe, Paytm, BHIM QR)
+                      Razorpay All Modes (UPI, Credit/Debit Cards, NetBanking, Wallets)
                     </Text>
                     <Text style={styles.paymentNote}>
-                      Real-time Razorpay UPI checkout • Order confirms only after UPI payment completes
+                      Pay securely via GPay, PhonePe, Visa/Mastercard/RuPay, NetBanking, or Wallets with server-verified signature
                     </Text>
                   </View>
-                </View>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.paymentMethodCard,
+                    paymentMode === 'upi' && styles.paymentMethodCardSelected,
+                  ]}
+                  onPress={() => {
+                    setPaymentMode('upi');
+                    setPaymentMethod('UPI');
+                  }}
+                  activeOpacity={0.85}
+                >
+                  <View style={[styles.radioCircle, paymentMode === 'upi' && styles.radioCircleSelected]}>
+                    {paymentMode === 'upi' && <View style={styles.radioInnerDot} />}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.paymentLabel}>
+                      Express UPI Only via Razorpay (GPay, PhonePe, Paytm, BHIM QR)
+                    </Text>
+                    <Text style={styles.paymentNote}>
+                      Opens Razorpay directly in fast UPI QR & Intent mode
+                    </Text>
+                  </View>
+                </TouchableOpacity>
 
                 {/* Cash on Delivery — Disabled / Coming Soon */}
                 <View style={styles.codComingSoonCard}>
@@ -576,7 +612,7 @@ export const CheckoutScreen: React.FC = () => {
                   <>
                     <Text style={styles.placeOrderBtnText}>
                       {hasValidHomeAddress
-                        ? `Pay via Razorpay UPI • ₹${grandTotal}`
+                        ? `Pay via Razorpay (${paymentMode === 'upi' ? 'UPI' : 'All Modes'}) • ₹${grandTotal}`
                         : 'Add Home Address to Continue'}
                     </Text>
                     <ArrowRight size={16} color={COLORS.white} />

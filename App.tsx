@@ -26,6 +26,7 @@ import { MyDocumentsScreen } from './src/screens/MyDocumentsScreen';
 import { SupportScreen } from './src/screens/SupportScreen';
 
 import { ScreenName, useAppStore } from './src/store/useAppStore';
+import { supabase, isSupabaseConfigured } from './src/lib/supabase';
 
 const screens: Record<ScreenName, ComponentType> = {
   home: HomeScreen,
@@ -78,7 +79,45 @@ const tabScreens: ScreenName[] = ['home', 'my_orders', 'profile', 'search'];
 
 export default function App() {
   const currentScreen = useAppStore((state) => state.currentScreen);
-  const userProfile = useAppStore((state) => state.userProfile);
+  const hydrateFromSupabase = useAppStore((state) => state.hydrateFromSupabase);
+  const navigateTo = useAppStore((state) => state.navigateTo);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured() || !supabase) return;
+
+    const syncSessionUser = async (user: any, event?: string) => {
+      if (!user) return;
+      await hydrateFromSupabase({
+        id: user.id,
+        email: user.email,
+        phone: user.phone,
+        name: user.user_metadata?.full_name || user.user_metadata?.name || null,
+        avatar: user.user_metadata?.avatar_url || user.user_metadata?.picture || null,
+        provider: user.app_metadata?.provider || null,
+      });
+
+      const prof = useAppStore.getState().userProfile;
+      if (event === 'SIGNED_IN' && !prof.isRegistered) {
+        navigateTo('auth_onboarding');
+      }
+    };
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (data?.session?.user) {
+        syncSessionUser(data.session.user);
+      }
+    });
+
+    const { data: authSub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session?.user && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION')) {
+        syncSessionUser(session.user, event);
+      }
+    });
+
+    return () => {
+      authSub?.subscription?.unsubscribe();
+    };
+  }, [hydrateFromSupabase, navigateTo]);
 
   useEffect(() => {
     if (Platform.OS === 'web' && typeof document !== 'undefined') {

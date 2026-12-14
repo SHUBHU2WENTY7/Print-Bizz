@@ -116,7 +116,7 @@ export const CustomizeScreen: React.FC = () => {
     setUploadError(null);
     try {
       const doc = await processUploadedFile(file);
-      setUploadedDocument(doc);
+      setUploadedDocument(doc, file);
       // Auto populate cover details from document if available
       if (doc.extractedMetadata) {
         updateCustomization((prev) => ({

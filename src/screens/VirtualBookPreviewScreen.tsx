@@ -50,7 +50,7 @@ export const VirtualBookPreviewScreen: React.FC = () => {
     setUploadError(null);
     try {
       const doc = await processUploadedFile(file);
-      setUploadedDocument(doc);
+      setUploadedDocument(doc, file);
       if (doc.extractedMetadata) {
         updateCustomization((prev) => ({
           cover: {
